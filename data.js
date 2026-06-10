@@ -225,7 +225,7 @@ window.SITE = {
   /* ---- profile / links ---------------------------------- */
   profile: {
     name: "Pranjal Srivastava",
-    role: "Ph.D. Candidate, Bioinformatics · Dual M.A., Linguistics",
+    role: "Ph.D. Candidate & M.S., Bioinformatics · Dual M.A., Linguistics",
     org: "University of Michigan, Ann Arbor",
     email: "pranjalz@umich.edu",
     scholar: "https://scholar.google.com/citations?user=CP9EmAwAAAAJ&hl=en",
