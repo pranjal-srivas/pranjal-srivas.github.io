@@ -4,16 +4,21 @@ Source for [pranjal-srivas.github.io](https://pranjal-srivas.github.io).
 
 ## Structure
 
-- `index.html` — About / home
-- `research.html` — Research interests
-- `projects.html` — Projects & works
-- `publications.html` — Publications
-- `cv.html` — Education, experience, CV download
+- `index.html` — Home: hero, stats, 2026 poster spotlight, interactive research map
+- `research.html` — Research areas (each linked to its projects/papers/posters)
+- `projects.html` — Projects & works (cross-linked to papers & posters)
+- `publications.html` — Publications + 2026 conference posters
+- `cv.html` — Education, experience, posters, CV download
 - `contact.html` — Contact
-- `styles.css` — shared dark theme
+- `data.js` — single source of truth: areas, projects, papers, posters + their cross-links
+- `app.js` — renders every page from `data.js` and draws the force-directed research map
+- `styles.css` — shared theme (dark default + light)
+- `theme.js` — theme toggle / persistence
 - `assets/pranjal_srivastava_cv.pdf` — downloadable CV
 
-No build step. Open any `.html` in a browser to preview locally.
+No build step. Open any `.html` in a browser to preview locally. To add or
+re-link a project, paper, or poster, edit `data.js` only — every page and the
+graph update automatically.
 
 ## Deploy
 
