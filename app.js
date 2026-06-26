@@ -1,6 +1,7 @@
 /* ==========================================================
-   app.js — renders every page from SITE (data.js) and draws
-   the interactive research map. Vanilla JS, no build step.
+   app.js — renders every page from SITE (data.js), wires the
+   nav + live Google Scholar citations, and draws the
+   interactive research map. Vanilla JS, no build step.
    ========================================================== */
 (function () {
   "use strict";
@@ -9,15 +10,24 @@
   const SVGNS = "http://www.w3.org/2000/svg";
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* live citation metrics — seeded from data.js, refreshed from citations.json */
+  let CITES = Object.assign({ perPaper: {} }, D.metrics || {});
+
   /* ---------- lookups ---------- */
-  const areaById   = (id) => D.areas.find((a) => a.id === id);
-  const projById   = (id) => D.projects.find((p) => p.id === id);
-  const paperById  = (id) => D.papers.find((p) => p.id === id);
-  const posterById = (id) => D.posters.find((p) => p.id === id);
+  const areaById = (id) => D.areas.find((a) => a.id === id);
+  const projById = (id) => D.projects.find((p) => p.id === id);
+  const paperById = (id) => D.papers.find((p) => p.id === id);
+  const presById = (id) => D.presentations.find((p) => p.id === id);
+  const scholarUrl = () => CITES.profile || (D.profile || {}).scholar || "#";
+  const fmt = (n) => (typeof n === "number" ? n.toLocaleString("en-US") : (n == null ? "—" : n));
 
   const ICON = {
     pin: '<svg class="ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="2.5"/></svg>',
     cal: '<svg class="ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg>',
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>',
+    cite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21v-5a4 4 0 0 1 4-4h0"/><path d="M3 12V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H7"/><path d="M21 21v-5a4 4 0 0 0-4-4h0"/><path d="M13 12V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/></svg>',
+    cert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 22l5-3 5 3-1.5-8.5"/></svg>',
+    ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>',
   };
 
   /* canonical destination (page#anchor) + short label per node */
@@ -26,7 +36,7 @@
       case "area":    return { href: "research.html#area-" + id, label: (areaById(id) || {}).label };
       case "project": return { href: "projects.html#" + id, label: (projById(id) || {}).title };
       case "paper":   return { href: "publications.html#pub-" + id, label: (paperById(id) || {}).title };
-      case "poster":  return { href: "publications.html#poster-" + id, label: (posterById(id) || {}).conf };
+      case "poster":  return { href: "publications.html#poster-" + id, label: (presById(id) || {}).conf };
     }
     return { href: "#", label: "" };
   }
@@ -34,7 +44,7 @@
     if (type === "area") return (areaById(id) || {}).label || id;
     if (type === "project") return trunc((projById(id) || {}).title || id, 30);
     if (type === "paper") { const p = paperById(id) || {}; return (p.venue || "") + " ’" + String(p.year).slice(2); }
-    if (type === "poster") return (posterById(id) || {}).conf || id;
+    if (type === "poster") return (presById(id) || {}).conf || id;
     return id;
   }
   const trunc = (s, n) => (s && s.length > n ? s.slice(0, n - 1).trim() + "…" : s);
@@ -52,6 +62,15 @@
     a.className = "xlink";
     a.href = href; a.target = "_blank"; a.rel = "noopener";
     a.textContent = text;
+    return a;
+  }
+  /* a uniform "action" sub-button: icon + label, optionally external */
+  function actLink(cls, href, label, icon, ext) {
+    const a = document.createElement("a");
+    a.className = "xlink is-action " + cls;
+    a.href = href;
+    if (ext) { a.target = "_blank"; a.rel = "noopener"; }
+    a.innerHTML = (icon || "") + "<span>" + label + "</span>";
     return a;
   }
   function xlinkRow(label, chips) {
@@ -72,34 +91,61 @@
      ============================================================ */
   function renderStats(el) {
     const items = [
-      { n: String(D.papers.length), l: "Publications" },
-      { n: "139<span class='accent'>+</span>", l: "Citations" },
-      { n: String(D.posters.length), l: "2026 posters" },
-      { n: String(D.areas.length), l: "Research areas" },
+      { key: "total",  n: fmt(CITES.total),  l: "Citations", live: true },
+      { key: "hIndex", n: fmt(CITES.hIndex), l: "h-index", live: true },
+      { key: null,     n: String(D.papers.length), l: "Publications" },
+      { key: null,     n: String(D.presentations.length), l: "2026 talks &amp; posters" },
     ];
     el.innerHTML = items.map((s) =>
-      `<div class="stat reveal"><div class="n">${s.n}</div><div class="l">${s.l}</div></div>`
+      `<div class="stat reveal${s.live ? " is-live" : ""}"><div class="n"${s.key ? ` data-metric="${s.key}"` : ""}>${s.n}</div><div class="l">${s.l}</div></div>`
     ).join("");
   }
 
-  function renderPosters(el, opts) {
+  function renderPresentations(el, opts) {
     opts = opts || {};
     el.innerHTML = "";
-    D.posters.forEach((po) => {
+    D.presentations.forEach((po) => {
+      const isTalk = String(po.kind || "").toLowerCase() === "talk";
+      const notAttending = po.note && /not attending/i.test(po.note);
       const card = document.createElement("article");
-      card.className = "poster reveal";
+      card.className = "poster reveal" + (isTalk ? " is-talk" : "") + (notAttending ? " is-muted" : "");
       if (opts.withId) card.id = "poster-" + po.id;
+
+      const kindBadge = `<span class="poster-tag kind">${po.kind || "Poster"}</span>`;
+      let statusBadge = "";
+      if (po.status === "presented") statusBadge = `<span class="poster-tag status-presented">Presented</span>`;
+      else if (po.note) statusBadge = `<span class="poster-tag status-skip">${po.note}</span>`;
+      else if (po.status === "accepted") statusBadge = `<span class="poster-tag status-accepted">Accepted</span>`;
+
+      const titleHtml = po.title
+        ? `<p class="poster-title"><span class="q">“</span>${po.title}<span class="q">”</span></p>` : "";
+
       card.innerHTML =
         `<div class="poster-top">
            <span class="poster-conf">${po.conf}</span>
-           <span class="poster-tag">Poster</span>
+           <span class="poster-badges">${kindBadge}${statusBadge}</span>
          </div>
          <p class="poster-full">${po.full}</p>
+         ${titleHtml}
          <div class="poster-meta">
            <span>${ICON.pin} ${po.where}</span>
            <span>${ICON.cal} ${po.when}</span>
          </div>`;
-      card.appendChild(xlinkRow("", [extChip(po.url, "Conference ↗")]));
+
+      const chips = [];
+      if (po.project) chips.push(chip("project", po.project));
+      if (po.cert) chips.push(actLink("act-cert", po.cert, "Certificate", ICON.cert, true));
+      const row = xlinkRow("", chips);
+      if (row) card.appendChild(row);
+
+      if (po.url) {
+        card.classList.add("has-link");
+        const a = document.createElement("a");
+        a.className = "card-link"; a.href = po.url; a.target = "_blank"; a.rel = "noopener";
+        a.setAttribute("aria-label", "Open conference page — " + po.conf);
+        a.textContent = "Open conference page";
+        card.appendChild(a);
+      }
       el.appendChild(card);
     });
   }
@@ -117,9 +163,25 @@
          <div class="tags">${p.tags.map((t) => `<span>${t}</span>`).join("")}</div>`;
       const chips = []
         .concat((p.areas || []).map((a) => chip("area", a)))
-        .concat((p.papers || []).map((id) => chip("paper", id)));
+        .concat((p.papers || []).map((id) => chip("paper", id)))
+        .concat((p.presentations || []).map((id) => chip("poster", id)));
       const row = xlinkRow("Linked", chips);
       if (row) card.appendChild(row);
+
+      let d = "";
+      const fp = (p.papers || []).map(paperById).find(Boolean);
+      if (fp && fp.doi) d = fp.doi;
+      if (!d) { const pr = (p.presentations || []).map(presById).find(Boolean); if (pr) d = pr.url; }
+      if (!d && (p.areas || []).length) d = "research.html#area-" + p.areas[0];
+      if (d) {
+        card.classList.add("has-link");
+        const a = document.createElement("a");
+        a.className = "card-link"; a.href = d;
+        if (/^https?:/.test(d)) { a.target = "_blank"; a.rel = "noopener"; }
+        a.setAttribute("aria-label", "Open — " + p.title);
+        a.textContent = "Open";
+        card.appendChild(a);
+      }
       return card;
     };
     if (activeEl) { activeEl.innerHTML = ""; D.projects.filter((p) => p.status === "active").forEach((p) => activeEl.appendChild(make(p))); }
@@ -131,15 +193,35 @@
     D.papers.forEach((p) => {
       const li = document.createElement("li");
       li.id = "pub-" + p.id;
-      const doi = p.doi ? ` <a class="doi" href="${p.doi}" target="_blank" rel="noopener">doi</a>` : "";
-      li.innerHTML = `${p.authors} <span class="p-title">${p.title}</span> <span class="venue">${p.venue}</span> ${p.detail}${doi}`;
-      const chips = [];
-      if (p.project) chips.push(chip("project", p.project));
-      else if (p.area) chips.push(chip("area", p.area));
-      const row = xlinkRow("From", chips);
-      if (row) li.appendChild(row);
+
+      const body = document.createElement("div");
+      body.className = "pub-body";
+      body.innerHTML = `${p.authors} <span class="p-title">${p.title}</span> <span class="venue">${p.venue}</span> ${p.detail}`;
+      li.appendChild(body);
+
+      const acts = document.createElement("div");
+      acts.className = "xlinks actions";
+      if (p.doi) acts.appendChild(actLink("act-doi", p.doi, "DOI", ICON.link, true));
+      const slot = document.createElement("span");
+      slot.className = "cite-slot"; slot.dataset.paper = p.id;
+      acts.appendChild(slot);
+      if (p.project) acts.appendChild(chip("project", p.project));
+      else if (p.area) acts.appendChild(chip("area", p.area));
+      li.appendChild(acts);
+
+      const d = p.doi || (p.project ? "projects.html#" + p.project : (p.area ? "research.html#area-" + p.area : ""));
+      if (d) {
+        li.classList.add("clickable");
+        const a = document.createElement("a");
+        a.className = "card-link"; a.href = d;
+        if (/^https?:/.test(d)) { a.target = "_blank"; a.rel = "noopener"; }
+        a.setAttribute("aria-label", "Open — " + p.title + (p.doi ? " (DOI)" : ""));
+        a.textContent = "Open";
+        li.appendChild(a);
+      }
       el.appendChild(li);
     });
+    patchPubCites();
   }
 
   function renderAreas(el) {
@@ -149,7 +231,7 @@
       card.className = "area-card reveal";
       card.id = "area-" + a.id;
       card.innerHTML =
-        `<div class="ac-head"><span class="ac-dot" style="background:var(--node-area)"></span><h3>${a.label}</h3></div>
+        `<div class="ac-head"><span class="ac-dot" style="background:var(--node-area)"></span><h2>${a.label}</h2></div>
          <p class="ac-blurb">${a.blurb}</p>`;
       const projs = D.projects.filter((p) => (p.areas || []).includes(a.id));
       const papers = D.papers.filter((p) => p.area === a.id || (p.project && projs.some((pr) => pr.id === p.project)));
@@ -163,9 +245,65 @@
   }
 
   function renderTalks(el) {
-    el.innerHTML = D.posters.map((po) =>
-      `<li><span class="tk-conf">${po.conf}</span><span class="tk-topic">${po.full}</span><span class="tk-where">${po.where} · ${po.when}</span></li>`
-    ).join("");
+    el.innerHTML = D.presentations.map((po) => {
+      const kind = po.kind || "Poster";
+      const kindCls = kind.toLowerCase() === "talk" ? " talk" : "";
+      const topic = po.title ? `“${po.title}”` : po.full;
+      const state = po.status === "presented" ? "presented" : (po.note ? po.note.toLowerCase() : "accepted");
+      return `<li><span class="tk-conf">${po.conf} <span class="tk-kind${kindCls}">${kind}</span></span>` +
+             `<span class="tk-topic">${topic}</span>` +
+             `<span class="tk-where">${po.where} · ${po.when} · ${state}</span></li>`;
+    }).join("");
+  }
+
+  /* ============================================================
+     LIVE CITATIONS — citations.json (auto-refreshed from Scholar)
+     ============================================================ */
+  function patchMetrics() {
+    document.querySelectorAll('[data-metric="total"]').forEach((e) => (e.innerHTML = fmt(CITES.total)));
+    document.querySelectorAll('[data-metric="hIndex"]').forEach((e) => (e.textContent = fmt(CITES.hIndex)));
+  }
+  function patchPubCites() {
+    const per = CITES.perPaper || {};
+    document.querySelectorAll(".cite-slot").forEach((slot) => {
+      const c = per[slot.dataset.paper];
+      slot.innerHTML = (typeof c === "number" && c > 0)
+        ? `<a class="xlink is-action act-cite" href="${scholarUrl()}" target="_blank" rel="noopener" title="Citations (Google Scholar)">${ICON.cite}<span>Cited by <b>${c}</b></span></a>`
+        : "";
+    });
+  }
+  function renderCiteNote() {
+    document.querySelectorAll(".cite-note").forEach((el) => {
+      const up = CITES.updated ? ` · last synced ${CITES.updated}` : "";
+      const h = (typeof CITES.hIndex === "number") ? ` · h-index ${CITES.hIndex}` : "";
+      const i10 = (typeof CITES.i10Index === "number") ? ` · i10 ${CITES.i10Index}` : "";
+      el.innerHTML =
+        `<span class="sync" aria-hidden="true">↻</span> Citation metrics update automatically from ` +
+        `<a href="${scholarUrl()}" target="_blank" rel="noopener">Google Scholar</a>${h}${i10}${up}.`;
+    });
+  }
+  function applyCites() { patchMetrics(); patchPubCites(); renderCiteNote(); }
+
+  function loadCitations() {
+    // 1) instant: last good value cached locally
+    try {
+      const cached = JSON.parse(localStorage.getItem("cites") || "null");
+      if (cached && typeof cached.total === "number") CITES = Object.assign({}, CITES, cached);
+    } catch (e) { /* ignore */ }
+    applyCites();
+    // 2) live: same-origin citations.json (cache-busted daily)
+    const d = new Date();
+    const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+    fetch("citations.json?d=" + stamp, { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((c) => {
+        if (c && typeof c.total === "number") {
+          CITES = Object.assign({}, CITES, c);
+          try { localStorage.setItem("cites", JSON.stringify(c)); } catch (e) { /* ignore */ }
+          applyCites();
+        }
+      })
+      .catch(() => { /* offline / file missing → keep fallback */ });
   }
 
   /* ============================================================
@@ -201,9 +339,6 @@
   function initGraph(svg) {
     const { nodes, edges } = buildGraph();
 
-    // adjacency for hover highlighting
-    const adj = nodes.map(() => new Set());
-    edges.forEach((e, i) => { adj[e.a].add(i); adj[e.b].add(i); adj[e.a].add("n" + e.b); adj[e.b].add("n" + e.a); });
     const neighborsOf = (ni) => {
       const ns = new Set([ni]); const es = new Set();
       edges.forEach((e, i) => { if (e.a === ni || e.b === ni) { es.add(i); ns.add(e.a); ns.add(e.b); } });
@@ -213,7 +348,6 @@
     let W = svg.clientWidth || 800, H = svg.clientHeight || 540;
     const mass = (n) => (n.type === "area" ? 3.4 : n.type === "project" ? 1.6 : 1);
 
-    // seed positions: areas on an inner ring, others scattered around
     const cx = () => W / 2, cy = () => H / 2;
     function seed() {
       const areas = nodes.filter((n) => n.type === "area");
@@ -230,7 +364,6 @@
     }
     seed();
 
-    /* ---- build SVG ---- */
     const gRoot = document.createElementNS(SVGNS, "g");
     gRoot.setAttribute("class", "graph");
     const gEdges = document.createElementNS(SVGNS, "g");
@@ -248,6 +381,9 @@
       const g = document.createElementNS(SVGNS, "g");
       g.setAttribute("class", "graph-node " + n.type);
       g.dataset.i = nodes.indexOf(n);
+      g.setAttribute("tabindex", "0");
+      g.setAttribute("role", "button");
+      g.setAttribute("aria-label", n.type + ": " + n.label);
       const c = document.createElementNS(SVGNS, "circle");
       c.setAttribute("r", n.r);
       const t = document.createElementNS(SVGNS, "text");
@@ -268,7 +404,6 @@
       nodes.forEach((n, i) => nodeEls[i].setAttribute("transform", `translate(${n.x},${n.y})`));
     }
 
-    /* ---- force simulation ---- */
     let alpha = 1, raf = null, dragging = null;
     function step() {
       const REP = 2600, KS = 0.05, KC = 0.018;
@@ -316,7 +451,6 @@
     if (reduceMotion) { for (let k = 0; k < 320; k++) step(); paint(); }
     else loop();
 
-    /* ---- interaction: hover highlight + panel + drag ---- */
     const panel = document.getElementById("graph-panel");
     function highlight(ni) {
       const { ns, es } = neighborsOf(ni);
@@ -336,7 +470,7 @@
       if (n.type === "area") { const a = areaById(n.id); title = a.label; blurb = a.blurb; }
       else if (n.type === "project") { const p = projById(n.id); title = p.title; blurb = trunc(p.summary, 150); }
       else if (n.type === "paper") { const p = paperById(n.id); title = p.title; blurb = p.venue + ", " + p.year; }
-      else { const p = posterById(n.id); title = p.conf; blurb = p.topic; }
+      else { const p = presById(n.id) || {}; title = p.conf; blurb = p.full; }
       const d = dest(n.type, n.id);
       panel.style.setProperty("--gp-c", "var(" + colorVar + ")");
       panel.innerHTML =
@@ -358,6 +492,12 @@
     }
     nodeEls.forEach((el, i) => {
       el.addEventListener("mouseenter", () => { if (!down) highlight(i); });
+      el.addEventListener("focus", () => { if (!down) highlight(i); });
+      el.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " " || ev.key === "Spacebar") {
+          ev.preventDefault(); highlight(i); showPanel(nodes[i]);
+        }
+      });
       el.addEventListener("pointerdown", (ev) => {
         ev.preventDefault();
         down = i; moved = false; dragging = nodes[i];
@@ -366,8 +506,8 @@
         kick(0.35);
       });
     });
-    svg.addEventListener("mouseleave", () => { if (!down && !panelHover) clearHi(); });
     let panelHover = false;
+    svg.addEventListener("mouseleave", () => { if (!down && !panelHover) clearHi(); });
     if (panel) { panel.addEventListener("mouseenter", () => (panelHover = true)); panel.addEventListener("mouseleave", () => (panelHover = false)); }
 
     svg.addEventListener("pointermove", (ev) => {
@@ -378,7 +518,7 @@
         kick(0.3); paint();
       }
     });
-    function endDrag(ev) {
+    function endDrag() {
       if (down != null) {
         if (!moved) { highlight(down); showPanel(nodes[down]); }
         kick(0.5);
@@ -388,7 +528,6 @@
     svg.addEventListener("pointerup", endDrag);
     svg.addEventListener("pointercancel", endDrag);
 
-    /* ---- resize ---- */
     function resize() {
       const r = svg.getBoundingClientRect();
       W = r.width; H = r.height;
@@ -402,8 +541,28 @@
   }
 
   /* ============================================================
-     SHARED: reveal-on-scroll, hash flash, year
+     SHARED: mobile nav, reveal-on-scroll, hash flash, year
      ============================================================ */
+  function setupNav() {
+    const header = document.querySelector(".site-header");
+    const toggle = document.querySelector(".nav-toggle");
+    const nav = document.getElementById("site-nav");
+    if (!header || !toggle || !nav) return;
+    const close = () => {
+      header.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-label", "Open menu");
+    };
+    toggle.addEventListener("click", () => {
+      const open = header.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    });
+    nav.querySelectorAll("a").forEach((a) => a.addEventListener("click", close));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    window.addEventListener("resize", () => { if (window.innerWidth > 720) close(); });
+  }
+
   function setupReveal() {
     const els = document.querySelectorAll(".reveal");
     if (reduceMotion || !("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("is-visible")); return; }
@@ -428,14 +587,16 @@
      ============================================================ */
   function init() {
     const $ = (id) => document.getElementById(id);
+    setupNav();
     if ($("stats")) renderStats($("stats"));
-    if ($("posters-home")) renderPosters($("posters-home"), { withId: false });
-    if ($("posters-pub")) renderPosters($("posters-pub"), { withId: true });
+    if ($("posters-home")) renderPresentations($("posters-home"), { withId: false });
+    if ($("posters-pub")) renderPresentations($("posters-pub"), { withId: true });
     if ($("projects-active") || $("projects-past")) renderProjects($("projects-active"), $("projects-past"));
     if ($("pubs")) renderPubs($("pubs"));
     if ($("area-grid")) renderAreas($("area-grid"));
     if ($("talks")) renderTalks($("talks"));
 
+    loadCitations();
     setupReveal();
     if ($("graph")) initGraph($("graph"));
     hashFlash();

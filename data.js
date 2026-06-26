@@ -3,19 +3,27 @@
    ------------------------------------------------------------
    Everything on the site is rendered from this file: the
    research map graph, the project cards, the publication list,
-   the 2026 poster spotlight, and every cross-link between them.
+   the 2026 conference spotlight, the live citation metrics, and
+   every cross-link between them.
 
    Node types:
-     area     research theme (graph hub)
-     project  a body of work
-     paper    a publication
-     poster   a 2026 conference poster
+     area          research theme (graph hub)
+     project       a body of work
+     paper         a publication
+     presentation  a 2026 conference talk or poster
 
    Cross-links are declared once, here. A project lists the
-   areas it belongs to and the papers/posters it produced; the
-   renderers + graph build the reverse links automatically, so
-   "papers point to actual projects" stays true without ever
-   maintaining a link in two places.
+   areas it belongs to and the papers it produced; the renderers
+   + graph build the reverse links automatically, so "papers
+   point to actual projects" stays true without ever maintaining
+   a link in two places.
+
+   Citations: `metrics` below is an OFFLINE FALLBACK mirrored
+   from citations.json. The live numbers are loaded at runtime
+   from citations.json (refreshed automatically from Google
+   Scholar by .github/workflows/update-citations.yml). If that
+   fetch fails, the page falls back to these values, so the site
+   never shows a blank citation count.
    ============================================================ */
 
 window.SITE = {
@@ -37,7 +45,7 @@ window.SITE = {
       title: "Information-theoretic validation of ONT long-read data",
       summary: "Quantifying how much usable information a raw nanopore squiggle actually carries, and using that signal to flag low-quality reads before they propagate downstream. A principled QC step grounded in information theory rather than heuristic thresholds.",
       areas: ["info-theory", "ont"],
-      papers: [], posters: [],
+      papers: [], presentations: ["biomath"],
       tags: ["ONT", "info theory", "QC"],
     },
     {
@@ -45,7 +53,7 @@ window.SITE = {
       title: "Spacekime nanopore basecalling",
       summary: "Applying the Dinov–Velev spacekime framework to ONT pod5 basecalling. Re-parameterizing squiggle-to-sequence inference with kime-phase priors, aiming to improve accuracy in low-coverage regions.",
       areas: ["ont", "info-theory"],
-      papers: [], posters: [],
+      papers: [], presentations: [],
       tags: ["ONT", "signal processing", "basecalling"],
     },
     {
@@ -53,15 +61,15 @@ window.SITE = {
       title: "Differential privacy for longitudinal biomedical signals",
       summary: "Designing differentially private mechanisms — including an ellipsoidal K-norm / Fourier construction — tailored to longitudinal signals such as mood trajectories and physiological time series, protecting individual contributions without destroying clinically meaningful structure.",
       areas: ["privacy", "genomics"],
-      papers: [], posters: [],
+      papers: [], presentations: [],
       tags: ["privacy", "longitudinal", "K-norm"],
     },
     {
       id: "mlocal", status: "active", years: "2025 – present",
-      title: "M-local entropy in language",
-      summary: "Recreation and extension of Someya et al. (2025) on M-local entropy. Probing the locality structure of information in natural language and testing predictions across typologically distant corpora — and how it bears on collision entropy and model collapse in generative models.",
+      title: "M-local entropy & collision entropy in language",
+      summary: "Recreation and extension of Someya et al. (2025) on M-local entropy. Probing the locality structure of information in natural language and testing predictions across typologically distant corpora — and how collision entropy bears on model collapse in generative models.",
       areas: ["info-theory", "linguistics"],
-      papers: [], posters: [],
+      papers: [], presentations: ["focm"],
       tags: ["info theory", "linguistics", "NLP"],
     },
     {
@@ -69,7 +77,7 @@ window.SITE = {
       title: "LAMP — Linear Analysis Mixed-Model Phenotyper",
       summary: "Co-developed a mixed-model phenotyper for bipolar disorder using the Prechter cohort, quantifying how medication, substance use, and comorbidities shape mood trajectories.",
       areas: ["genomics"],
-      papers: ["lamp"], posters: [],
+      papers: ["lamp"], presentations: [],
       tags: ["R", "mixed models", "psychiatric genomics"],
     },
     {
@@ -77,7 +85,7 @@ window.SITE = {
       title: "Anthrobots — autonomous biobots from human cells",
       summary: "With Gizem Gumuskaya in the Levin Lab at Tufts. Methods development and analysis for self-constructing motile biobots assembled from adult human somatic progenitor cells.",
       areas: ["morphogenesis"],
-      papers: ["anthrobots-2025", "anthrobots-2024"], posters: [],
+      papers: ["anthrobots-2025", "anthrobots-2024"], presentations: [],
       tags: ["synthetic morphogenesis", "image analysis"],
     },
     {
@@ -85,7 +93,7 @@ window.SITE = {
       title: "Bioelectricity meta-analysis",
       summary: "First-author meta-analysis aggregating bioelectric measurements across cancer, embryogenesis, and regeneration.",
       areas: ["morphogenesis"],
-      papers: ["bioelec"], posters: [],
+      papers: ["bioelec"], presentations: [],
       tags: ["meta-analysis", "bioelectricity"],
     },
     {
@@ -93,7 +101,7 @@ window.SITE = {
       title: "Zelda & the bicoid gene",
       summary: "In the Garcia Lab at UC Berkeley. Investigated Zelda binding sites in the bicoid gene via Drosophila germline clones and GFP/mCherry fluorescence imaging.",
       areas: ["genomics", "morphogenesis"],
-      papers: [], posters: [],
+      papers: [], presentations: [],
       tags: ["developmental biology", "imaging"],
     },
     {
@@ -101,7 +109,7 @@ window.SITE = {
       title: "Coverage of cis-regulatory elements in model-organism databases",
       summary: "Computational survey of how completely major databases catalog cis-regulatory elements across model organisms, also with the Garcia Lab.",
       areas: ["genomics"],
-      papers: [], posters: [],
+      papers: [], presentations: [],
       tags: ["databases", "computational biology"],
     },
     {
@@ -109,7 +117,7 @@ window.SITE = {
       title: "Sleep recall bias in college students",
       summary: "Summer research with Dr. Ching-Hua Chen at IBM using random-forest regression to identify predictors of recall bias in sleep self-reporting.",
       areas: ["genomics"],
-      papers: ["sleep"], posters: [],
+      papers: ["sleep"], presentations: [],
       tags: ["random forest", "self-report"],
     },
     {
@@ -117,7 +125,7 @@ window.SITE = {
       title: "Prefixes in Old English, Old High German & Gothic",
       summary: "A cognate-based analysis of prefix semantics across three early Germanic languages, reconstructing meanings from distributional patterns.",
       areas: ["linguistics"],
-      papers: ["germanic"], posters: [],
+      papers: ["germanic"], presentations: [],
       tags: ["historical linguistics", "Germanic"],
     },
   ],
@@ -182,45 +190,62 @@ window.SITE = {
     },
   ],
 
-  /* ---- 2026 conference posters -------------------------- */
-  posters: [
+  /* ---- 2026 conference presentations (talks & posters) -- */
+  presentations: [
     {
-      id: "acmbcb",
-      short: "ACM-BCB",
-      conf: "ACM-BCB 2026",
-      full: "17th ACM Conference on Bioinformatics, Computational Biology & Health Informatics",
-      where: "Calabria, Italy",
-      when: "Jun 30 – Jul 3, 2026",
-      url: "https://acm-bcb.org/",
-    },
-    {
-      id: "biomath",
-      short: "BIOMATH",
-      conf: "BIOMATH 2026",
+      id: "biomath", kind: "Talk", short: "BIOMATH", conf: "BIOMATH 2026",
       full: "Int’l Conference on Mathematical Methods & Models in Biosciences",
-      where: "Szeged, Hungary",
-      when: "Jun 14 – 19, 2026",
+      where: "Szeged, Hungary", when: "Jun 14 – 19, 2026",
+      status: "presented",
+      title: "A mathematical framework for per-read and per-sequence error characterization in single-molecule sequencing",
+      project: "ont-info",
+      cert: "assets/biomath_2026_certificate.pdf",
       url: "https://www.biomath.bg/2026/index.php",
     },
     {
-      id: "ecmtb",
-      short: "ECMTB",
-      conf: "ECMTB 2026",
-      full: "14th European Conference on Mathematical & Theoretical Biology",
-      where: "Graz, Austria",
-      when: "Jul 13 – 17, 2026",
-      url: "https://ecmtb2026.org/",
+      id: "acmbcb", kind: "Poster", short: "ACM-BCB", conf: "ACM-BCB 2026",
+      full: "17th ACM Conference on Bioinformatics, Computational Biology & Health Informatics",
+      where: "Calabria, Italy", when: "Jun 30 – Jul 3, 2026",
+      status: "accepted", note: "Accepted — not attending",
+      url: "https://acm-bcb.org/",
     },
     {
-      id: "focm",
-      short: "FoCM",
-      conf: "FoCM 2026",
+      id: "focm", kind: "Poster", short: "FoCM", conf: "FoCM 2026",
       full: "Foundations of Computational Mathematics",
-      where: "Vienna, Austria",
-      when: "Jul 8 – 18, 2026",
+      where: "Vienna, Austria", when: "Jul 8 – 18, 2026",
+      status: "accepted",
+      project: "mlocal",
       url: "https://focm2026.univie.ac.at/",
     },
+    {
+      id: "ecmtb", kind: "Poster", short: "ECMTB", conf: "ECMTB 2026",
+      full: "14th European Conference on Mathematical & Theoretical Biology",
+      where: "Graz, Austria", when: "Jul 13 – 17, 2026",
+      status: "accepted",
+      url: "https://ecmtb2026.org/",
+    },
   ],
+
+  /* ---- live citation metrics (offline fallback) --------- */
+  /* Mirrored from citations.json, refreshed automatically from
+     Google Scholar. See note in the file header. */
+  metrics: {
+    source: "Google Scholar",
+    profile: "https://scholar.google.com/citations?user=CP9EmAwAAAAJ&hl=en",
+    updated: "2026-06-26",
+    total: 144,
+    hIndex: 3,
+    i10Index: 2,
+    perPaper: {
+      "anthrobots-2024": 90,
+      "bioelec": 43,
+      "anthrobots-2025": 8,
+      "geroscience": 1,
+      "sleep": 1,
+      "germanic": 1,
+      "lamp": 0,
+    },
+  },
 
   /* ---- profile / links ---------------------------------- */
   profile: {
@@ -230,6 +255,7 @@ window.SITE = {
     email: "pranjalz@umich.edu",
     scholar: "https://scholar.google.com/citations?user=CP9EmAwAAAAJ&hl=en",
     linkedin: "https://www.linkedin.com/in/pranjal-srivas/",
+    github: "https://github.com/pranjal-srivas",
     cv: "assets/pranjal_srivastava_cv.pdf",
   },
 };

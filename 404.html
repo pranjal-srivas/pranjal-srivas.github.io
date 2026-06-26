@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Page not found — Pranjal Srivastava</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0a0a0e" media="(prefers-color-scheme: dark)" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/styles.css" />
+<script src="/theme.js"></script>
+<style>
+  .nf { min-height: 78vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 3rem 1.5rem; }
+  .nf .code { font-family: var(--mono); font-size: clamp(3.5rem, 14vw, 7rem); font-weight: 600; line-height: 1; letter-spacing: -0.03em;
+    background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .nf h1 { margin: 1rem 0 0.5rem; }
+  .nf p { max-width: 44ch; }
+  .nf .hero-cta { justify-content: center; }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="site-header-inner">
+    <a href="/index.html" class="site-title"><span class="mark" aria-hidden="true">PS</span> Pranjal Srivastava</a>
+    <div class="header-actions">
+      <nav class="site-nav" id="site-nav">
+        <a href="/index.html">About</a>
+        <a href="/research.html">Research</a>
+        <a href="/projects.html">Projects</a>
+        <a href="/publications.html">Publications</a>
+        <a href="/cv.html">CV</a>
+        <a href="/contact.html">Contact</a>
+      </nav>
+      <button class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle light or dark theme" aria-pressed="false" title="Toggle light / dark">
+        <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+        <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+        <svg class="ico-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="ico-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="nf">
+    <div class="code">404</div>
+    <h1>Page not found</h1>
+    <p class="muted">That link doesn't lead anywhere — the page may have moved or never existed.</p>
+    <div class="hero-cta" style="margin-top:1.75rem;">
+      <a href="/index.html" class="btn btn-primary">Back home <span class="arr">→</span></a>
+      <a href="/publications.html" class="btn">Publications <span class="arr">→</span></a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <span>&copy; <span id="year">2026</span> Pranjal Srivastava · Ann Arbor, MI</span>
+    <span class="footer-links">
+      <a href="mailto:pranjalz@umich.edu">Email</a>
+      <a href="https://scholar.google.com/citations?user=CP9EmAwAAAAJ&amp;hl=en" target="_blank" rel="noopener">Scholar</a>
+      <a href="https://www.linkedin.com/in/pranjal-srivas/" target="_blank" rel="noopener">LinkedIn</a>
+    </span>
+  </div>
+</footer>
+
+<script>
+  // minimal: set year + wire the mobile nav toggle (app.js isn't loaded here)
+  (function () {
+    var y = document.getElementById("year"); if (y) y.textContent = new Date().getFullYear();
+    var header = document.querySelector(".site-header"), t = document.querySelector(".nav-toggle");
+    if (header && t) t.addEventListener("click", function () {
+      var open = header.classList.toggle("nav-open");
+      t.setAttribute("aria-expanded", String(open));
+      t.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    });
+  })();
+</script>
+</body>
+</html>

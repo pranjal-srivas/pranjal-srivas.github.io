@@ -3,38 +3,64 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Contact &mdash; Pranjal Srivastava</title>
-<meta name="description" content="Contact Pranjal Srivastava, Department of Computational Medicine & Bioinformatics, University of Michigan." />
+<title>Contact — Pranjal Srivastava</title>
+<meta name="description" content="Contact Pranjal Srivastava, Department of Computational Medicine &amp; Bioinformatics, University of Michigan." />
+<link rel="canonical" href="https://pranjal-srivas.github.io/contact.html" />
+<meta name="author" content="Pranjal Srivastava" />
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0a0a0e" media="(prefers-color-scheme: dark)" />
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Pranjal Srivastava" />
+<meta property="og:title" content="Contact — Pranjal Srivastava" />
+<meta property="og:description" content="Get in touch — Department of Computational Medicine &amp; Bioinformatics, University of Michigan." />
+<meta property="og:url" content="https://pranjal-srivas.github.io/contact.html" />
+<meta property="og:image" content="https://pranjal-srivas.github.io/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Pranjal Srivastava — Bioinformatics, Information Theory, Linguistics" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://pranjal-srivas.github.io/assets/og-image.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css" />
 <script src="theme.js"></script>
 </head>
 <body>
 
+<a class="skip-link" href="#main">Skip to content</a>
+
 <header class="site-header">
   <div class="site-header-inner">
-    <a href="index.html" class="site-title"><span class="mark">PS</span> Pranjal Srivastava</a>
-    <nav class="site-nav">
-      <a href="index.html">About</a>
-      <a href="research.html">Research</a>
-      <a href="projects.html">Projects</a>
-      <a href="publications.html">Publications</a>
-      <a href="cv.html">CV</a>
-      <a href="contact.html" class="active">Contact</a>
-      <button class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle color theme" title="Toggle color theme">
+    <a href="index.html" class="site-title"><span class="mark" aria-hidden="true">PS</span> Pranjal Srivastava</a>
+    <div class="header-actions">
+      <nav class="site-nav" id="site-nav">
+        <a href="index.html">About</a>
+        <a href="research.html">Research</a>
+        <a href="projects.html">Projects</a>
+        <a href="publications.html">Publications</a>
+        <a href="cv.html">CV</a>
+        <a href="contact.html" class="active">Contact</a>
+      </nav>
+      <button class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle light or dark theme" aria-pressed="false" title="Toggle light / dark">
         <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
         <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
-    </nav>
+      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+        <svg class="ico-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="ico-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
-<main>
+<main id="main">
   <div class="wrap">
     <div class="page-header">
-      <p class="kicker">05 &middot; Contact</p>
+      <p class="kicker">05 · Contact</p>
       <h1>Get in touch</h1>
     </div>
 
@@ -50,8 +76,9 @@
     </p>
 
     <div class="quick-links reveal">
-      <a href="https://scholar.google.com/citations?user=CP9EmAwAAAAJ&amp;hl=en" class="ext">Google Scholar &rarr;</a>
-      <a href="https://www.linkedin.com/in/pranjal-srivas/" class="ext">LinkedIn &rarr;</a>
+      <a href="https://scholar.google.com/citations?user=CP9EmAwAAAAJ&amp;hl=en" class="ext" target="_blank" rel="noopener">Google Scholar &rarr;</a>
+      <a href="https://www.linkedin.com/in/pranjal-srivas/" class="ext" target="_blank" rel="noopener">LinkedIn &rarr;</a>
+      <a href="https://github.com/pranjal-srivas" class="ext" target="_blank" rel="noopener">GitHub &rarr;</a>
       <a href="assets/pranjal_srivastava_cv.pdf" class="ext cv">Download CV &rarr;</a>
     </div>
   </div>
@@ -59,8 +86,13 @@
 
 <footer>
   <div class="footer-inner">
-    <span>&copy; <span id="year">2026</span> Pranjal Srivastava</span>
-    <span><a href="mailto:pranjalz@umich.edu">pranjalz@umich.edu</a></span>
+    <span>&copy; <span id="year">2026</span> Pranjal Srivastava · Ann Arbor, MI</span>
+    <span class="footer-links">
+      <a href="mailto:pranjalz@umich.edu">Email</a>
+      <a href="https://scholar.google.com/citations?user=CP9EmAwAAAAJ&amp;hl=en" target="_blank" rel="noopener">Scholar</a>
+      <a href="https://www.linkedin.com/in/pranjal-srivas/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://github.com/pranjal-srivas" target="_blank" rel="noopener">GitHub</a>
+    </span>
   </div>
 </footer>
 
