@@ -1,17 +1,17 @@
 {
   "source": "Google Scholar",
   "profile": "https://scholar.google.com/citations?user=CP9EmAwAAAAJ&hl=en",
-  "updated": "2026-06-26",
-  "total": 144,
+  "updated": "2026-07-06",
+  "total": 151,
   "hIndex": 3,
-  "i10Index": 2,
+  "i10Index": 3,
   "perPaper": {
-    "anthrobots-2024": 90,
-    "bioelec": 43,
-    "anthrobots-2025": 8,
+    "anthrobots-2024": 93,
+    "bioelec": 44,
+    "anthrobots-2025": 10,
     "geroscience": 1,
     "sleep": 1,
     "germanic": 1,
-    "lamp": 0
+    "lamp": 1
   }
 }
