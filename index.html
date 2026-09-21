@@ -86,16 +86,19 @@
   <section class="hero">
     <div class="hero-aura" aria-hidden="true"></div>
     <div class="hero-grid-overlay" aria-hidden="true"></div>
+    <!-- generative squiggle / entropy field, drawn by app.js -->
+    <svg class="hero-art" id="hero-art" aria-hidden="true" focusable="false"></svg>
     <div class="wrap-wide hero-inner">
 
       <div class="hero-main">
         <span class="hero-eyebrow reveal"><span class="dot"></span> Ph.D. Candidate · University of Michigan, Ann Arbor</span>
         <h1 class="reveal" data-delay="1">Pranjal <span class="grad">Srivastava</span></h1>
+        <div class="hero-rule reveal" data-delay="1" aria-hidden="true"></div>
         <p class="hero-tagline reveal" data-delay="2">Information theory, where the genome meets language.</p>
         <p class="hero-lead reveal" data-delay="3">
           I build mathematical methods for Oxford Nanopore long-read sequencing —
-          information-theoretic quality validation, signal-processing approaches to
-          basecalling, and differential privacy for longitudinal biomedical signals —
+          information-theoretic quality validation, joint basecalling and modification
+          calling, and differential privacy for longitudinal biomedical signals —
           with a parallel life in historical and information-theoretic linguistics.
         </p>
         <div class="hero-cta reveal" data-delay="3">
@@ -139,20 +142,22 @@
     </div>
   </section>
 
-  <!-- 2026 PRESENTATIONS SPOTLIGHT -->
-  <section class="section" id="spotlight">
+  <!-- CURRENT WORK -->
+  <section class="section section-sunk" id="current-work">
     <div class="wrap-wide">
-      <div class="spotlight-head reveal">
-        <h2>Conference talks &amp; posters</h2>
-        <span class="badge-year">2026</span>
-      </div>
-      <p class="reveal" style="max-width:64ch;margin-bottom:1.5rem;">
-        Four accepted at international venues this year — including a
-        <strong>presented talk at BIOMATH 2026</strong> in Szeged on per-read error
-        characterization for single-molecule sequencing. The ACM-BCB poster was
-        accepted; I am not attending in person.
+      <p class="kicker reveal">What I'm working on now</p>
+      <h2 class="reveal">Current work</h2>
+      <p class="reveal" style="max-width:64ch;margin-bottom:2rem;">
+        Four active threads, all circling the same question: how much information
+        is really in a signal, and what survives when you compress it, privatize it,
+        or hand it to a model. Most of this is in progress — descriptions here stay
+        at the level of the question until the work is out.
       </p>
-      <div class="posters" id="posters-home"></div>
+      <div class="work-grid" id="work-featured"></div>
+      <p class="muted reveal" style="margin-top:1.75rem;">
+        Every project, current and past, lives on the
+        <a href="projects.html">projects page</a>.
+      </p>
     </div>
   </section>
 
@@ -193,9 +198,18 @@
       <p class="reveal">
         I work in the Athey &amp; Dinov Labs at U-M. My current research is on
         Oxford Nanopore long-read sequencing and the mathematics that goes with
-        it: information-theoretic quality validation of squiggle data, differential
-        privacy for longitudinal biomedical signals, and signal-processing
-        approaches to basecalling.
+        it: information-theoretic quality validation of squiggle data, a model
+        that reads sequence and base modifications out of the raw current
+        together, and differential privacy for longitudinal biomedical signals.
+        A second line of work asks the same information-theoretic questions of
+        language — how tightly information is packed in text, and what that
+        predicts about both human readers and generative models.
+      </p>
+      <p class="reveal">
+        I presented this work at three European conferences over the 2026 season —
+        a talk at <strong>BIOMATH</strong> in Szeged, and posters at
+        <strong>FoCM</strong> in Vienna and <strong>ECMTB</strong> in Graz. The full
+        record is on the <a href="publications.html#conferences">publications page</a>.
       </p>
       <p class="reveal">
         Earlier, I led the analysis on the Prechter Bipolar and Substance Use

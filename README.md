@@ -7,12 +7,12 @@ from Google Scholar**.
 
 ## Structure
 
-- `index.html` — Home: hero + profile card, live stats, 2026 talks & posters, interactive research map
-- `research.html` — Research areas (each linked to its projects/papers/presentations)
+- `index.html` — Home: hero (generative squiggle art) + profile card, live stats, **Current work** cards, interactive research map
+- `research.html` — Research areas, each with its own glyph and accent hue, linked to projects/papers/presentations
 - `projects.html` — Projects & works (whole card clickable; cross-linked to papers & presentations)
-- `publications.html` — Publications + 2026 talks & posters, with live per-paper citation counts
-- `cv.html` — Education, experience, honors, 2026 talks & posters, CV download
-- `contact.html` — Contact
+- `publications.html` — Publications with live per-paper citation counts, then the conference record
+- `cv.html` — Education, experience, honors, conference presentations, CV download
+- `contact.html` — Contact + profile card
 - `404.html` — Styled not-found page (GitHub Pages serves it automatically)
 - `data.js` — single source of truth: areas, projects, papers, presentations, metrics + cross-links
 - `app.js` — renders every page from `data.js`, loads live citations, draws the research map
@@ -30,6 +30,22 @@ No build step. Open any `.html` in a browser to preview locally (citation
 counts will use the baked-in fallback in `data.js` until served over http).
 To add or re-link a project, paper, or presentation, edit `data.js` only —
 every page and the graph update automatically.
+
+### Editing `data.js`
+
+- **`featured: true`** on an active project surfaces it in *Current work* on the
+  home page. The cards are numbered in array order, so reorder the array to
+  reorder the home page.
+- **`stage: "..."`** ("In development", "Manuscript in review", …) marks work
+  that isn't public yet and renders as a gold badge. Summaries for anything
+  carrying a `stage` are deliberately written at the level of the question and
+  the approach — no results, no venues, no numbers — until the work is out.
+- **`areas[0]`** is a project's primary area; it picks the card's accent hue and
+  glyph. Each area declares an `icon` (drawn from the `GLYPH` set in `app.js`),
+  a `short` label for the research map, and an accent hue `--c-<id>` in
+  `styles.css`. Adding an area means adding all three.
+- **`presentations`** is an archive, not a feature. Conferences appear on the
+  publications page and the CV; nothing renders them on the home page.
 
 ## Auto-updating citations
 

@@ -3,20 +3,25 @@
    ------------------------------------------------------------
    Everything on the site is rendered from this file: the
    research map graph, the project cards, the publication list,
-   the 2026 conference spotlight, the live citation metrics, and
-   every cross-link between them.
+   the conference record, the live citation metrics, and every
+   cross-link between them.
 
    Node types:
      area          research theme (graph hub)
      project       a body of work
      paper         a publication
-     presentation  a 2026 conference talk or poster
+     presentation  a conference talk or poster (archive)
 
    Cross-links are declared once, here. A project lists the
    areas it belongs to and the papers it produced; the renderers
    + graph build the reverse links automatically, so "papers
    point to actual projects" stays true without ever maintaining
    a link in two places.
+
+   UNPUBLISHED WORK: projects carrying a `stage` are in progress
+   or under review. Their summaries are deliberately written at
+   the level of the question and the approach — no results, no
+   venues, no numbers — until the work is public.
 
    Citations: `metrics` below is an OFFLINE FALLBACK mirrored
    from citations.json. The live numbers are loaded at runtime
@@ -28,49 +33,115 @@
 
 window.SITE = {
 
-  /* ---- research areas (the graph's hubs) ---------------- */
+  /* ---- research areas (the graph's hubs) ----------------
+     `icon` selects an inline SVG glyph drawn in app.js. */
   areas: [
-    { id: "info-theory",   label: "Information Theory",        blurb: "Entropy, locality of information, and what a signal can actually tell you." },
-    { id: "ont",           label: "Long-Read Sequencing",      blurb: "Oxford Nanopore squiggles — the raw current trace before it becomes a base." },
-    { id: "privacy",       label: "Differential Privacy",      blurb: "Releasing biomedical signal without releasing the person inside it." },
-    { id: "linguistics",   label: "Linguistics",               blurb: "Historical Germanic morphology and the information structure of language." },
-    { id: "morphogenesis", label: "Morphogenesis & Bioelectricity", blurb: "How cells decide what to build — bioelectric pattern and synthetic biobots." },
-    { id: "genomics",      label: "Genomics & Biostatistics",  blurb: "Statistical modeling of cohorts, phenotypes, and molecular data." },
+    {
+      id: "info-theory", short: "Information Theory", icon: "entropy",
+      label: "Information Theory",
+      blurb: "Entropy, locality of information, and what a signal can actually tell you.",
+    },
+    {
+      id: "ont", short: "Long-Read Seq", icon: "squiggle",
+      label: "Long-Read Sequencing",
+      blurb: "Oxford Nanopore squiggles — the raw current trace before it becomes a base.",
+    },
+    {
+      id: "privacy", short: "Differential Privacy", icon: "shield",
+      label: "Differential Privacy",
+      blurb: "Releasing biomedical signal without releasing the person inside it.",
+    },
+    {
+      id: "linguistics", short: "Linguistics", icon: "glyph",
+      label: "Linguistics",
+      blurb: "Historical Germanic morphology and the information structure of language.",
+    },
+    {
+      id: "morphogenesis", short: "Morphogenesis", icon: "cells",
+      label: "Morphogenesis & Bioelectricity",
+      blurb: "How cells decide what to build — bioelectric pattern and synthetic biobots.",
+    },
+    {
+      id: "genomics", short: "Genomics & Biostat", icon: "helix",
+      label: "Genomics & Biostatistics",
+      blurb: "Statistical modeling of cohorts, phenotypes, and molecular data.",
+    },
   ],
 
-  /* ---- projects ----------------------------------------- */
+  /* ---- projects -----------------------------------------
+     status:   "active" | "past"
+     stage:    optional — shown as a badge on in-progress work
+     featured: surfaces the project on the home page          */
   projects: [
     {
-      id: "ont-info", status: "active", years: "2024 – present",
-      title: "Information-theoretic validation of ONT long-read data",
-      summary: "Quantifying how much usable information a raw nanopore squiggle actually carries, and using that signal to flag low-quality reads before they propagate downstream. A principled QC step grounded in information theory rather than heuristic thresholds.",
+      id: "channel", status: "active", years: "2026 – present", featured: true,
+      stage: "In development",
+      title: "Joint basecalling & modification calling",
+      summary: "Most nanopore pipelines decode the sequence first and ask about base modifications afterwards, as a second pass over an already-lossy result. I am building a single model that reads sequence and modification state out of the raw current together, so the evidence for a methylated base is never discarded before it is used.",
+      areas: ["ont", "info-theory"],
+      papers: [], presentations: [],
+      tags: ["ONT", "basecalling", "methylation", "deep learning"],
+    },
+    {
+      id: "ont-info", status: "active", years: "2024 – present", featured: true,
+      title: "Information-theoretic validation of long-read data",
+      summary: "Quantifying how much usable information a raw nanopore squiggle actually carries, and using that signal to flag low-quality reads before they propagate downstream — a principled QC step grounded in information theory rather than heuristic thresholds.",
       areas: ["info-theory", "ont"],
       papers: [], presentations: ["biomath"],
       tags: ["ONT", "info theory", "QC"],
     },
     {
+      id: "collision", status: "active", years: "2025 – present", featured: true,
+      stage: "Manuscript in preparation",
+      title: "Collision entropy as a model-collapse diagnostic",
+      summary: "Generative language models trained on their own output drift toward a narrower distribution. I am testing whether collision entropy — and its century-old lexical cousin, Yule's K — can detect that narrowing early, from text alone, without access to the model that produced it.",
+      areas: ["info-theory", "linguistics"],
+      papers: [], presentations: ["focm"],
+      tags: ["info theory", "model collapse", "NLP"],
+    },
+    {
+      id: "dp", status: "active", years: "2024 – present", featured: true,
+      stage: "Manuscript in review",
+      title: "Differential privacy for longitudinal biomedical signals",
+      summary: "Standard privacy mechanisms treat a time series as a bag of numbers and destroy exactly the structure that makes it clinically useful. This work designs noise shaped to the geometry of the signal itself, so that mood trajectories and physiological recordings can be released with a formal guarantee and still say something true.",
+      areas: ["privacy", "genomics"],
+      papers: [], presentations: [],
+      tags: ["privacy", "longitudinal", "K-norm", "Fourier"],
+    },
+    {
+      id: "varentropy", status: "active", years: "2025 – present",
+      stage: "Manuscript in review",
+      title: "Information variance & reading behavior",
+      summary: "Surprisal — how unexpected a word is — is the standard predictor of how long readers linger on it. I am asking whether the variance of information, not just its mean, carries independent signal about human reading behavior.",
+      areas: ["info-theory", "linguistics"],
+      papers: [], presentations: [],
+      tags: ["psycholinguistics", "info theory", "reading times"],
+    },
+    {
       id: "spacekime", status: "active", years: "2024 – present",
+      stage: "In development",
       title: "Spacekime nanopore basecalling",
-      summary: "Applying the Dinov–Velev spacekime framework to ONT pod5 basecalling. Re-parameterizing squiggle-to-sequence inference with kime-phase priors, aiming to improve accuracy in low-coverage regions.",
+      summary: "Applying the Dinov–Velev spacekime framework to nanopore basecalling: re-parameterizing squiggle-to-sequence inference with kime-phase priors, aiming to recover accuracy where coverage is thin.",
       areas: ["ont", "info-theory"],
       papers: [], presentations: [],
       tags: ["ONT", "signal processing", "basecalling"],
     },
     {
-      id: "dp", status: "active", years: "2024 – present",
-      title: "Differential privacy for longitudinal biomedical signals",
-      summary: "Designing differentially private mechanisms — including an ellipsoidal K-norm / Fourier construction — tailored to longitudinal signals such as mood trajectories and physiological time series, protecting individual contributions without destroying clinically meaningful structure.",
-      areas: ["privacy", "genomics"],
+      id: "mlocal", status: "active", years: "2025 – present",
+      title: "Information locality as an inductive bias",
+      summary: "A recreation and extension of recent work on M-local entropy, probing how tightly information is packed in natural language and whether that locality structure is something language models are predisposed to learn.",
+      areas: ["info-theory", "linguistics"],
       papers: [], presentations: [],
-      tags: ["privacy", "longitudinal", "K-norm"],
+      tags: ["info theory", "linguistics", "language models"],
     },
     {
-      id: "mlocal", status: "active", years: "2025 – present",
-      title: "M-local entropy & collision entropy in language",
-      summary: "Recreation and extension of Someya et al. (2025) on M-local entropy. Probing the locality structure of information in natural language and testing predictions across typologically distant corpora — and how collision entropy bears on model collapse in generative models.",
-      areas: ["info-theory", "linguistics"],
-      papers: [], presentations: ["focm"],
-      tags: ["info theory", "linguistics", "NLP"],
+      id: "distributome", status: "active", years: "2025 – present",
+      stage: "Manuscript in review",
+      title: "The Probability Distributome",
+      summary: "A software and validation effort around the SOCR Distributome — the navigable graph of probability distributions and the relationships between them — pairing the interactive tool with a harness that checks its mathematics holds.",
+      areas: ["genomics"],
+      papers: [], presentations: [],
+      tags: ["statistics", "software", "open science"],
     },
     {
       id: "lamp", status: "past", years: "2023 – 2025",
@@ -190,10 +261,13 @@ window.SITE = {
     },
   ],
 
-  /* ---- 2026 conference presentations (talks & posters) -- */
+  /* ---- conference record (archive) ----------------------
+     The 2026 season is complete. These are kept as a record on
+     the publications page and the CV; they are no longer
+     featured on the home page.                              */
   presentations: [
     {
-      id: "biomath", kind: "Talk", short: "BIOMATH", conf: "BIOMATH 2026",
+      id: "biomath", year: 2026, kind: "Talk", short: "BIOMATH", conf: "BIOMATH 2026",
       full: "Int’l Conference on Mathematical Methods & Models in Biosciences",
       where: "Szeged, Hungary", when: "Jun 14 – 19, 2026",
       status: "presented",
@@ -203,25 +277,25 @@ window.SITE = {
       url: "https://www.biomath.bg/2026/index.php",
     },
     {
-      id: "acmbcb", kind: "Poster", short: "ACM-BCB", conf: "ACM-BCB 2026",
+      id: "acmbcb", year: 2026, kind: "Poster", short: "ACM-BCB", conf: "ACM-BCB 2026",
       full: "17th ACM Conference on Bioinformatics, Computational Biology & Health Informatics",
       where: "Calabria, Italy", when: "Jun 30 – Jul 3, 2026",
-      status: "accepted", note: "Accepted — not attending",
+      status: "accepted", note: "Accepted — did not attend",
       url: "https://acm-bcb.org/",
     },
     {
-      id: "focm", kind: "Poster", short: "FoCM", conf: "FoCM 2026",
+      id: "focm", year: 2026, kind: "Poster", short: "FoCM", conf: "FoCM 2026",
       full: "Foundations of Computational Mathematics",
       where: "Vienna, Austria", when: "Jul 8 – 18, 2026",
-      status: "accepted",
-      project: "mlocal",
+      status: "presented",
+      project: "collision",
       url: "https://focm2026.univie.ac.at/",
     },
     {
-      id: "ecmtb", kind: "Poster", short: "ECMTB", conf: "ECMTB 2026",
+      id: "ecmtb", year: 2026, kind: "Poster", short: "ECMTB", conf: "ECMTB 2026",
       full: "14th European Conference on Mathematical & Theoretical Biology",
       where: "Graz, Austria", when: "Jul 13 – 17, 2026",
-      status: "accepted",
+      status: "presented",
       url: "https://ecmtb2026.org/",
     },
   ],
@@ -232,18 +306,18 @@ window.SITE = {
   metrics: {
     source: "Google Scholar",
     profile: "https://scholar.google.com/citations?user=CP9EmAwAAAAJ&hl=en",
-    updated: "2026-06-26",
-    total: 144,
+    updated: "2026-09-21",
+    total: 171,
     hIndex: 3,
-    i10Index: 2,
+    i10Index: 3,
     perPaper: {
-      "anthrobots-2024": 90,
-      "bioelec": 43,
-      "anthrobots-2025": 8,
-      "geroscience": 1,
+      "anthrobots-2024": 103,
+      "bioelec": 45,
+      "anthrobots-2025": 17,
+      "geroscience": 3,
       "sleep": 1,
       "germanic": 1,
-      "lamp": 0,
+      "lamp": 1,
     },
   },
 
