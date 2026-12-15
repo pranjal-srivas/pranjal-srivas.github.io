@@ -11,12 +11,21 @@ points. Two acquisition paths:
      when the ``SERPAPI_API_KEY`` environment variable / GitHub secret is set,
      and as a fallback if the direct scrape is blocked.
 
+When Scholar answers the script with a captcha, there is a manual path that
+always works: open the profile in a browser, save the page, and run
+
+    python3 scripts/update_citations.py --from-html ~/Downloads/<saved page>
+
+It accepts a plain .html file, Chrome's single-file .mhtml, and Safari's
+.webarchive.
+
 The script NEVER overwrites citations.json with empty/blocked data: if it
 cannot read a sane citation total it exits non-zero and leaves the file alone,
 so the site keeps showing the last good numbers.
 """
 from __future__ import annotations
 
+import argparse
 import html
 import json
 import os
@@ -42,6 +51,9 @@ TITLE_TO_ID = {
     "sleep recall bias": "sleep",
     "prefixes in old english": "germanic",
     "linear analysis mixed model phenotyper": "lamp",
+    "rank-aware ellipsoidal laplace": "knorm",
+    "datasifter longitudinal obfuscator": "dslo",
+    "richness is not evenness": "richness",
 }
 
 UAS = [
@@ -66,9 +78,51 @@ def _match_id(title: str) -> str | None:
     return None
 
 
+def parse_profile(page: str) -> dict | None:
+    """Read the metrics out of a Scholar profile page.
+
+    Works on a page this script fetched and on one saved from a browser.
+    Returns None if the text is not a profile page (a captcha page, for one).
+    """
+    if "gsc_rsb_std" not in page:
+        return None
+    std = re.findall(r'gsc_rsb_std"?>([\d,]+)<', page)
+    if len(std) < 6:
+        return None
+    nums = [int(x.replace(",", "")) for x in std[:6]]
+    total, h_index, i10 = nums[0], nums[2], nums[4]
+
+    titles = re.findall(r'class="gsc_a_at"[^>]*>(.*?)</a>', page, re.S)
+    cites = re.findall(r'class="gsc_a_ac[^"]*"[^>]*>(.*?)</a>', page, re.S)
+    per: dict[str, int] = {}
+    unmatched: list[str] = []
+    for idx, raw in enumerate(titles):
+        title = _strip(raw)
+        pid = _match_id(title)
+        if not pid:
+            unmatched.append(title)
+            continue
+        c = _strip(cites[idx]) if idx < len(cites) else ""
+        per[pid] = int(c) if c.isdigit() else 0
+    return {"total": total, "hIndex": h_index, "i10Index": i10, "perPaper": per,
+            "unmatched": unmatched}
+
+
+def read_saved_page(path: Path) -> str:
+    """Return the HTML of a profile page saved from a browser."""
+    raw = path.read_bytes()
+    if raw[:6] == b"bplist":  # Safari web archive
+        import plistlib
+        raw = plistlib.loads(raw)["WebMainResource"]["WebResourceData"]
+    text = raw.decode("utf-8", "ignore")
+    if text.lstrip().startswith(("From:", "MIME-Version:")):  # Chrome single-file .mhtml
+        import quopri
+        text = quopri.decodestring(raw).decode("utf-8", "ignore")
+    return text
+
+
 def scrape_scholar() -> dict | None:
     """Best-effort direct scrape of the public profile page."""
-    last = ""
     for i in range(3):
         ua = UAS[i % len(UAS)]
         req = urllib.request.Request(
@@ -77,32 +131,16 @@ def scrape_scholar() -> dict | None:
         )
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
-                last = resp.read().decode("utf-8", "ignore")
+                page = resp.read().decode("utf-8", "ignore")
         except Exception as exc:  # noqa: BLE001
             print(f"  scrape attempt {i + 1} failed: {exc}", file=sys.stderr)
             time.sleep(2 + i)
             continue
-        if "gsc_rsb_std" not in last or "/sorry/" in last or "unusual traffic" in last:
-            print(f"  scrape attempt {i + 1}: blocked/unexpected page", file=sys.stderr)
-            time.sleep(3 + i * 2)
-            continue
-        std = re.findall(r'gsc_rsb_std"?>([\d,]+)<', last)
-        if len(std) < 6:
-            time.sleep(2)
-            continue
-        nums = [int(x.replace(",", "")) for x in std[:6]]
-        total, h_index, i10 = nums[0], nums[2], nums[4]
-
-        titles = re.findall(r'class="gsc_a_at"[^>]*>(.*?)</a>', last, re.S)
-        cites = re.findall(r'class="gsc_a_ac[^"]*"[^>]*>(.*?)</a>', last, re.S)
-        per: dict[str, int] = {}
-        for idx, raw in enumerate(titles):
-            pid = _match_id(_strip(raw))
-            if not pid:
-                continue
-            c = _strip(cites[idx]) if idx < len(cites) else ""
-            per[pid] = int(c) if c.isdigit() else 0
-        return {"total": total, "hIndex": h_index, "i10Index": i10, "perPaper": per}
+        metrics = None if ("/sorry/" in page or "unusual traffic" in page) else parse_profile(page)
+        if metrics:
+            return metrics
+        print(f"  scrape attempt {i + 1}: blocked/unexpected page", file=sys.stderr)
+        time.sleep(3 + i * 2)
     return None
 
 
@@ -135,22 +173,44 @@ def serpapi_scholar(key: str) -> dict | None:
     }
 
 
-def main() -> int:
-    key = os.environ.get("SERPAPI_API_KEY", "").strip()
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Refresh citations.json from Google Scholar.")
+    ap.add_argument("--from-html", metavar="FILE", type=Path,
+                    help="read a profile page saved from your browser instead of fetching it "
+                         "(for when Scholar blocks the script with a captcha)")
+    args = ap.parse_args(argv)
+
     metrics = None
-    if key:
-        print("Trying SerpApi (key present)…")
-        metrics = serpapi_scholar(key)
-    if not metrics:
-        print("Scraping Google Scholar directly…")
-        metrics = scrape_scholar()
-    if not metrics and not key:
-        # last resort: nothing
-        pass
+    saved_on = None  # date of the saved page, when one is used
+    if args.from_html:
+        src = args.from_html.expanduser()
+        try:
+            page = read_saved_page(src)
+            saved_on = date.fromtimestamp(src.stat().st_mtime).isoformat()
+        except Exception as exc:  # noqa: BLE001
+            print(f"ERROR: cannot read {src}: {exc}", file=sys.stderr)
+            return 1
+        if SCHOLAR_ID not in page:
+            print(f"ERROR: {src.name} is not the Scholar profile page for user={SCHOLAR_ID}; "
+                  "leaving citations.json unchanged.", file=sys.stderr)
+            return 1
+        print(f"Reading saved profile page {src.name}…")
+        metrics = parse_profile(page)
+    else:
+        key = os.environ.get("SERPAPI_API_KEY", "").strip()
+        if key:
+            print("Trying SerpApi (key present)…")
+            metrics = serpapi_scholar(key)
+        if not metrics:
+            print("Scraping Google Scholar directly…")
+            metrics = scrape_scholar()
 
     if not metrics or not metrics.get("total"):
         print("ERROR: could not obtain a valid citation total; leaving citations.json unchanged.",
               file=sys.stderr)
+        if not args.from_html:
+            print("If Scholar is showing a captcha, save the profile page from your browser and "
+                  "rerun with --from-html <file>.", file=sys.stderr)
         return 1
 
     # merge per-paper onto whatever was there so we never lose ids
@@ -172,6 +232,9 @@ def main() -> int:
         or existing.get("perPaper", {}) != per
     )
     updated = date.today().isoformat() if (changed or not existing) else existing.get("updated")
+    if saved_on:
+        # a page you saved by hand is a real check even when nothing moved
+        updated = saved_on
 
     out = {
         "source": "Google Scholar",
@@ -185,7 +248,9 @@ def main() -> int:
     OUT.write_text(json.dumps(out, indent=2) + "\n")
     print(f"Wrote {OUT.name}: {out['total']} citations, h={out['hIndex']}, "
           f"i10={out['i10Index']}, {len(per)} papers"
-          + ("" if changed or not existing else " (numbers unchanged; date preserved)") + ".")
+          + ("" if changed or not existing or saved_on else " (numbers unchanged; date preserved)") + ".")
+    for title in metrics.get("unmatched", []):
+        print(f"  not shown on the site (no TITLE_TO_ID entry): {title}")
     return 0
 
 

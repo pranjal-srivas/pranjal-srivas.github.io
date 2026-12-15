@@ -2,93 +2,125 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Projects — Pranjal Srivastava</title>
-<meta name="description" content="Projects by Pranjal Srivastava — long-read sequencing, M-local entropy, differential privacy, biobots, bioelectricity. Each project links to its papers and presentations." />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Projects | Pranjal Srivastava</title>
+<meta name="description" content="Current and past research projects of Pranjal Srivastava, filterable by area and linked to the papers and presentations each one produced." />
 <link rel="canonical" href="https://pranjal-srivas.github.io/projects.html" />
 <meta name="author" content="Pranjal Srivastava" />
-<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#0a0a0e" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#f7f5ef" />
+<link rel="icon" href="favicon.ico" sizes="32x32" />
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png" />
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Pranjal Srivastava" />
-<meta property="og:title" content="Projects — Pranjal Srivastava" />
-<meta property="og:description" content="Projects across long-read sequencing, M-local entropy, differential privacy, biobots, and bioelectricity." />
+<meta property="og:title" content="Projects | Pranjal Srivastava" />
+<meta property="og:description" content="Current and past research projects, linked to their papers and presentations." />
 <meta property="og:url" content="https://pranjal-srivas.github.io/projects.html" />
 <meta property="og:image" content="https://pranjal-srivas.github.io/assets/og-image.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Pranjal Srivastava — Bioinformatics, Information Theory, Linguistics" />
+<meta property="og:image:alt" content="Pranjal Srivastava, Ph.D. Candidate in Bioinformatics at the University of Michigan" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://pranjal-srivas.github.io/assets/og-image.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css" />
-<script src="theme.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..650;1,9..144,400..650&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css?v=20261215" />
+<script src="theme.js?v=20261215"></script>
+<noscript><style>.needs-js { display: none !important; }</style></noscript>
 </head>
-<body>
+<body data-page="projects">
 
 <a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-header">
-  <div class="site-header-inner">
-    <a href="index.html" class="site-title"><span class="mark" aria-hidden="true">PS</span> Pranjal Srivastava</a>
+  <div class="wrap site-header-inner">
+    <a href="index.html" class="brand"><span class="brand-mark" aria-hidden="true">PS</span>Pranjal Srivastava</a>
     <div class="header-actions">
-      <nav class="site-nav" id="site-nav">
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
         <a href="index.html">About</a>
         <a href="research.html">Research</a>
-        <a href="projects.html" class="active">Projects</a>
+        <a href="projects.html" aria-current="page">Projects</a>
         <a href="publications.html">Publications</a>
         <a href="cv.html">CV</a>
         <a href="contact.html">Contact</a>
       </nav>
-      <button class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle light or dark theme" aria-pressed="false" title="Toggle light / dark">
-        <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
-        <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false" title="Switch between light and dark">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
-      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
-        <svg class="ico-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        <svg class="ico-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      <button class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+        <svg class="ico-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="ico-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
   </div>
 </header>
 
 <main id="main">
-  <div class="wrap-wide">
-    <div class="page-header">
-      <p class="kicker">02 · Projects</p>
-      <h1>Projects &amp; works</h1>
-      <p class="lead" style="margin-top:1rem;max-width:60ch;">
-        Each card links out to the papers and presentations it produced and the
-        research areas it belongs to — follow the chips to see how the work connects.
+  <div class="wrap page-body">
+    <header class="page-head">
+      <p class="kicker">Projects</p>
+      <h1>Projects</h1>
+      <p class="lede">
+        Current and past work. Projects that are not yet published are described at the
+        level of the question and the approach. Filter by research area, or follow a chip
+        to the paper or presentation a project produced.
       </p>
-    </div>
+    </header>
 
-    <h2 class="subsection-label">Active</h2>
-    <div class="projects" id="projects-active"></div>
+    <div class="filter-bar needs-js" id="project-filter" role="group" aria-label="Filter projects by research area"></div>
+    <p class="filter-status" id="filter-status" aria-live="polite"></p>
 
-    <h2 class="subsection-label">Past</h2>
-    <div class="projects" id="projects-past"></div>
+    <section class="needs-js" data-project-group aria-labelledby="pg-active">
+      <h2 class="group-label" id="pg-active">Active</h2>
+      <div class="project-grid" id="projects-active"></div>
+    </section>
+    <section class="needs-js" data-project-group aria-labelledby="pg-past">
+      <h2 class="group-label" id="pg-past">Past</h2>
+      <div class="project-grid" id="projects-past"></div>
+    </section>
+    <noscript><p class="note">This page is drawn from the site's data with JavaScript. Please enable it to see the projects.</p></noscript>
   </div>
 </main>
 
-<footer>
-  <div class="footer-inner">
-    <span>&copy; <span id="year">2026</span> Pranjal Srivastava · Ann Arbor, MI</span>
-    <span class="footer-links">
-      <a href="mailto:pranjalz@umich.edu">Email</a>
-      <a href="https://scholar.google.com/citations?user=CP9EmAwAAAAJ&amp;hl=en" target="_blank" rel="noopener">Scholar</a>
-      <a href="https://www.linkedin.com/in/pranjal-srivas/" target="_blank" rel="noopener">LinkedIn</a>
-      <a href="https://github.com/pranjal-srivas" target="_blank" rel="noopener">GitHub</a>
-    </span>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-about">
+      <p class="footer-name">Pranjal Srivastava</p>
+      <p class="footer-role">Ph.D. Candidate in Bioinformatics<br />University of Michigan, Ann Arbor</p>
+      <a class="footer-mail" href="mailto:pranjalz@umich.edu">pranjalz@umich.edu</a>
+    </div>
+    <nav class="footer-col" aria-label="Footer">
+      <h2>Site</h2>
+      <ul>
+        <li><a href="index.html">About</a></li>
+        <li><a href="research.html">Research</a></li>
+        <li><a href="projects.html">Projects</a></li>
+        <li><a href="publications.html">Publications</a></li>
+        <li><a href="cv.html">CV</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+    <div class="footer-col">
+      <h2>Elsewhere</h2>
+      <ul>
+        <li><a href="https://scholar.google.com/citations?user=CP9EmAwAAAAJ&amp;hl=en" target="_blank" rel="noopener">Google Scholar</a></li>
+        <li><a href="https://github.com/pranjal-srivas" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/pranjal-srivas/" target="_blank" rel="noopener">LinkedIn</a></li>
+        <li><a href="assets/pranjal_srivastava_cv.pdf">CV (PDF)</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="footer-base">
+      <span>&copy; <span data-year>2026</span> Pranjal Srivastava</span>
+      <span>Last updated <span data-updated>December 2026</span></span>
+    </div>
   </div>
 </footer>
 
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=20261215"></script>
+<script src="app.js?v=20261215"></script>
 </body>
 </html>

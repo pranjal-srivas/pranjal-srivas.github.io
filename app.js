@@ -1,747 +1,758 @@
 /* ==========================================================
-   app.js — renders every page from SITE (data.js), wires the
-   nav + live Google Scholar citations, draws the generative
-   hero art, and draws the interactive research map.
-   Vanilla JS, no build step.
+   app.js — renders every page from SITE (data.js).
+
+   Sections, in order:
+     1. helpers, lookups, icons
+     2. shared pieces (chips, badges, citation formatting)
+     3. page renderers (home, research, projects, publications, CV)
+     4. live citation metrics
+     5. hero figure (generated SVG)
+     6. research map ("threads": areas → projects → papers)
+     7. behaviour (nav, theme, filters, BibTeX copy, reveal, anchors)
+     8. init
+
+   Vanilla JS, no dependencies, no build step. A renderer only
+   runs when its container exists on the page.
    ========================================================== */
 (function () {
   "use strict";
+
   const D = window.SITE;
   if (!D) return;
+
+  const doc = document;
   const SVGNS = "http://www.w3.org/2000/svg";
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* live citation metrics — seeded from data.js, refreshed from citations.json */
-  let CITES = Object.assign({ perPaper: {} }, D.metrics || {});
+  /* ============================================================
+     1. HELPERS
+     ============================================================ */
+  const $ = (id) => doc.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+  const fmt = (n) => (typeof n === "number" ? n.toLocaleString("en-US") : (n == null ? "–" : String(n)));
+  const pad2 = (n) => String(n).padStart(2, "0");
 
-  /* ---------- lookups ---------- */
-  const areaById = (id) => D.areas.find((a) => a.id === id);
-  const projById = (id) => D.projects.find((p) => p.id === id);
-  const paperById = (id) => D.papers.find((p) => p.id === id);
-  const presById = (id) => D.presentations.find((p) => p.id === id);
-  const scholarUrl = () => CITES.profile || (D.profile || {}).scholar || "#";
-  const fmt = (n) => (typeof n === "number" ? n.toLocaleString("en-US") : (n == null ? "—" : n));
-  /* every area owns an accent hue, declared once in styles.css as --c-<id> */
-  const areaColorVar = (id) => (id ? "var(--c-" + id + ")" : "");
-  const primaryArea = (p) => ((p.areas || [])[0] || null);
+  const indexById = (list) => {
+    const m = new Map(list.map((x) => [x.id, x]));
+    return (id) => m.get(id);
+  };
+  const area = indexById(D.areas);
+  const project = indexById(D.projects);
+  const paper = indexById(D.papers);
+  const talk = indexById(D.presentations);
 
+  /* canonical on-site address of every kind of item */
+  const url = {
+    area: (id) => "research.html#area-" + id,
+    project: (id) => "projects.html#" + id,
+    paper: (id) => "publications.html#pub-" + id,
+    talk: (id) => "publications.html#poster-" + id,
+  };
+  const extAttrs = ' target="_blank" rel="noopener"';
+
+  /* 16px stroke icons */
+  const svgIcon = (body) =>
+    '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
   const ICON = {
-    pin: '<svg class="ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="2.5"/></svg>',
-    cal: '<svg class="ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg>',
-    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>',
-    cite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21v-5a4 4 0 0 1 4-4h0"/><path d="M3 12V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H7"/><path d="M21 21v-5a4 4 0 0 0-4-4h0"/><path d="M13 12V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/></svg>',
-    cert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 22l5-3 5 3-1.5-8.5"/></svg>',
-    ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>',
+    arrow: svgIcon('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>'),
+    link: svgIcon('<path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07l1.5-1.5"/>'),
+    doc: svgIcon('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>'),
+    folder: svgIcon('<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+    talk: svgIcon('<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/>'),
+    quote: svgIcon('<path d="M7 17a4 4 0 0 1-4-4V7h6v6H6"/><path d="M18 17a4 4 0 0 1-4-4V7h6v6h-3"/>'),
+    copy: svgIcon('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>'),
+    check: svgIcon('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+    award: svgIcon('<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 22l5-3 5 3-1.5-8.5"/>'),
+    pin: svgIcon('<path d="M20 10c0 6.5-8 12-8 12s-8-5.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="2.6"/>'),
+    cal: svgIcon('<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>'),
   };
 
-  /* ---------- area glyphs — one drawn mark per research thread ---------- */
+  /* one drawn mark per research area */
   const GLYPH = {
-    /* a distribution's bars: entropy, information content */
-    entropy: '<path d="M3.5 20.3h17"/><path d="M6.2 20.3V8.4M10.1 20.3V4.6M14 20.3v-8.1M17.9 20.3v-4.4"/>',
     /* a raw nanopore current trace */
     squiggle: '<path d="M2 12h2.1l1.3-5.4 1.6 9.6 1.5-6.7 1.4 4.5 1.5-2.7 1.6 5.7 1.4-4.3 1.5 2.3H22"/>',
+    /* a clock face: aging */
+    clock: '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.2V12l3.2 2"/>',
+    /* a distribution's bars: entropy */
+    entropy: '<path d="M3.5 20.3h17"/><path d="M6.2 20.3V8.4M10.1 20.3V4.6M14 20.3v-8.1M17.9 20.3v-4.4"/>',
     /* a shield holding noise: differential privacy */
     shield: '<path d="M12 2.8 19 5.6v5.6c0 4.3-2.9 7.8-7 8.6-4.1-.8-7-4.3-7-8.6V5.6L12 2.8Z"/><circle cx="9.7" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="13.5" cy="9.1" r="1" fill="currentColor" stroke="none"/><circle cx="12.3" cy="13.7" r="1" fill="currentColor" stroke="none"/>',
-    /* an utterance carrying a letter: language.
-       (A syntax tree was the first choice, but at 23px three branches over
-       three leaf bars collapse into a warning triangle.) */
+    /* an utterance carrying a letter: language */
     glyph: '<path d="M6.4 4h11.2a2.6 2.6 0 0 1 2.6 2.6v6.8a2.6 2.6 0 0 1-2.6 2.6h-7.4l-4 3.6V16H6.4a2.6 2.6 0 0 1-2.6-2.6V6.6A2.6 2.6 0 0 1 6.4 4Z"/><path d="M9 13.1 11.8 7l2.8 6.1"/><path d="M9.9 11.3h3.8"/>',
-    /* a cluster of cells: morphogenesis */
-    cells: '<circle cx="9.1" cy="9.4" r="4.1"/><circle cx="15.1" cy="11" r="4.1"/><circle cx="10.9" cy="15.7" r="4.1"/>',
     /* the double helix: genomics */
     helix: '<path d="M8 3.2c0 4.6 8 4.6 8 8.8s-8 4.2-8 8.8"/><path d="M16 3.2c0 4.6-8 4.6-8 8.8s8 4.2 8 8.8"/><path d="M9.6 7h4.8M9.6 17h4.8"/>',
+    /* a cluster of cells: morphogenesis */
+    cells: '<circle cx="9.1" cy="9.4" r="4.1"/><circle cx="15.1" cy="11" r="4.1"/><circle cx="10.9" cy="15.7" r="4.1"/>',
   };
-  function glyphSvg(name) {
-    const body = GLYPH[name] || GLYPH.entropy;
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
-           'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
+  const glyph = (name) =>
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (GLYPH[name] || GLYPH.entropy) + "</svg>";
+
+  /* ============================================================
+     2. SHARED PIECES
+     ============================================================ */
+  const areaVar = (id) => "var(--c-" + id + ")";
+  const tile = (a, cls) =>
+    `<span class="tile${cls ? " " + cls : ""}" style="--ac:${areaVar(a.id)}" aria-hidden="true">${glyph(a.icon)}</span>`;
+
+  function chip(kind, id) {
+    if (kind === "area") {
+      const a = area(id);
+      return a ? `<a class="chip chip-area" href="${url.area(id)}" style="--ac:${areaVar(id)}"><i aria-hidden="true"></i>${esc(a.label)}</a>` : "";
+    }
+    if (kind === "project") {
+      const p = project(id);
+      return p ? `<a class="chip" href="${url.project(id)}">${ICON.folder}<span>${esc(p.short || p.title)}</span></a>` : "";
+    }
+    if (kind === "paper") {
+      const p = paper(id);
+      return p ? `<a class="chip" href="${url.paper(id)}">${ICON.doc}<span>${esc((p.venueShort || p.venue) + " " + p.year)}</span></a>` : "";
+    }
+    if (kind === "talk") {
+      const t = talk(id);
+      return t ? `<a class="chip" href="${url.talk(id)}">${ICON.talk}<span>${esc(t.conf)}</span></a>` : "";
+    }
+    return "";
   }
-  /* an icon tile carrying the area's hue; `area` may be an id or an area object */
-  function iconTile(area, small) {
-    const a = typeof area === "string" ? areaById(area) : area;
-    if (!a) return "";
-    return `<span class="ico-tile${small ? " sm" : ""}" style="--ac:${areaColorVar(a.id)}" aria-hidden="true">${glyphSvg(a.icon)}</span>`;
+  /* an action button: icon + label, external unless told otherwise */
+  const act = (href, label, icon, external) =>
+    `<a class="act" href="${esc(href)}"${external ? extAttrs : ""}>${icon}<span>${esc(label)}</span></a>`;
+
+  const stageBadge = (p) => (p.stage ? `<span class="badge badge-stage">${esc(p.stage)}</span>` : "");
+  function statusBadge(p) {
+    if (p.status === "past") return `<span class="badge badge-quiet">${esc(p.years || "Past")}</span>`;
+    return p.stage ? stageBadge(p) : '<span class="badge badge-active">Active</span>';
   }
 
-  /* canonical destination (page#anchor) + short label per node */
-  function dest(type, id) {
-    switch (type) {
-      case "area":    return { href: "research.html#area-" + id, label: (areaById(id) || {}).label };
-      case "project": return { href: "projects.html#" + id, label: (projById(id) || {}).title };
-      case "paper":   return { href: "publications.html#pub-" + id, label: (paperById(id) || {}).title };
-      case "poster":  return { href: "publications.html#poster-" + id, label: (presById(id) || {}).conf };
-    }
-    return { href: "#", label: "" };
-  }
-  function shortLabel(type, id) {
-    if (type === "area") return (areaById(id) || {}).label || id;
-    if (type === "project") return trunc((projById(id) || {}).title || id, 30);
-    if (type === "paper") { const p = paperById(id) || {}; return (p.venue || "") + " ’" + String(p.year).slice(2); }
-    if (type === "poster") return (presById(id) || {}).conf || id;
-    return id;
-  }
-  const trunc = (s, n) => (s && s.length > n ? s.slice(0, n - 1).trim() + "…" : s);
+  /* ---- publications ---- */
+  const ME = "Srivastava P";
+  const TYPE_LABEL = { journal: "Published", accepted: "Accepted", preprint: "Preprint" };
+  const PUB_GROUPS = [
+    ["journal", "Peer-reviewed publications"],
+    ["accepted", "Accepted for publication"],
+    ["preprint", "Preprints"],
+  ];
 
-  function chip(type, id) {
-    const d = dest(type, id);
-    const a = document.createElement("a");
-    a.className = "xlink is-" + type;
-    a.href = d.href;
-    a.textContent = shortLabel(type, id);
-    if (type === "area") a.style.setProperty("--xc", areaColorVar(id));
-    return a;
+  function authorsHtml(p, max) {
+    let list = p.authors || [];
+    const cut = max && list.length > max;
+    if (cut) list = list.slice(0, max);
+    return list.map((a) => (a === ME ? `<strong>${esc(a)}</strong>` : esc(a))).join(", ") + (cut ? ", et al." : "");
   }
-  /* a uniform "action" sub-button: icon + label, optionally external */
-  function actLink(cls, href, label, icon, ext) {
-    const a = document.createElement("a");
-    a.className = "xlink is-action " + cls;
-    a.href = href;
-    if (ext) { a.target = "_blank"; a.rel = "noopener"; }
-    a.innerHTML = (icon || "") + "<span>" + label + "</span>";
-    return a;
+  /* "IEEE Access 14, 184370–184389 (2026)." */
+  function venueLine(p) {
+    const venue = `<em>${esc(p.venue)}</em>`;
+    if (p.type === "accepted") return `${venue}, accepted ${p.year}.`;
+    let d = "";
+    if (p.volume) d += p.volume + (p.issue ? `(${p.issue})` : "");
+    if (p.pages) d += (d ? ", " : "") + p.pages;
+    if (p.arxiv) d += (d ? ", " : "") + p.arxiv;
+    return `${venue}${d ? " " + esc(d) : ""} (${p.year}).`;
   }
-  function xlinkRow(label, chips) {
-    if (!chips.length) return null;
-    const row = document.createElement("div");
-    row.className = "xlinks";
-    if (label) {
-      const l = document.createElement("span");
-      l.className = "xlinks-label"; l.textContent = label;
-      row.appendChild(l);
+  const paperHref = (p) => p.doi || url.paper(p.id);
+
+  /* BibTeX for one paper, built from the same fields the page shows */
+  function bibtex(p) {
+    const tex = (s) => String(s).replace(/é/g, "{\\'e}").replace(/[–—]/g, "--").replace(/&/g, "\\&");
+    const authors = p.authors.map((a) => {
+      const i = a.lastIndexOf(" ");
+      if (i < 0) return a;
+      return a.slice(0, i) + ", " + a.slice(i + 1).split("").join(". ") + ".";
+    }).join(" and ");
+    const skip = new Set(["with", "from", "that", "this", "under", "study", "data"]);
+    const word = (p.title.toLowerCase().match(/[a-z]{4,}/g) || ["paper"]).find((w) => !skip.has(w)) || "paper";
+    const key = p.authors[0].split(" ")[0].toLowerCase().replace(/[^a-z]/g, "") + p.year + word;
+    const doi = (p.doi || "").replace(/^https?:\/\/doi\.org\//, "");
+
+    const f = [["author", authors], ["title", "{" + p.title + "}"]];
+    let kind = "article";
+    if (p.type === "preprint") {
+      kind = "misc";
+      if (p.arxiv) { f.push(["eprint", p.arxiv], ["archivePrefix", "arXiv"]); }
+      else f.push(["howpublished", p.venue], ["note", "Preprint"]);
+    } else {
+      f.push(["journal", p.venue]);
+      if (p.volume) f.push(["volume", p.volume]);
+      if (p.issue) f.push(["number", p.issue]);
+      if (p.pages) f.push(["pages", p.pages]);
+      if (p.type === "accepted") f.push(["note", "Accepted for publication"]);
     }
-    chips.forEach((c) => row.appendChild(c));
-    return row;
-  }
-  /* whole-card click target */
-  function addCardLink(card, href, label) {
-    if (!href) return;
-    card.classList.add("has-link");
-    const a = document.createElement("a");
-    a.className = "card-link"; a.href = href;
-    if (/^https?:/.test(href)) { a.target = "_blank"; a.rel = "noopener"; }
-    a.setAttribute("aria-label", label);
-    a.textContent = "Open";
-    card.appendChild(a);
+    f.push(["year", String(p.year)]);
+    if (doi) f.push(["doi", doi]);
+    return "@" + kind + "{" + key + ",\n" + f.map(([k, v]) => "  " + k + " = {" + tex(v) + "}").join(",\n") + "\n}";
   }
 
   /* ============================================================
-     RENDERERS
+     3. RENDERERS
      ============================================================ */
+
+  /* ---- home: the four numbers under the hero ---- */
   function renderStats(el) {
-    const activeCount = D.projects.filter((p) => p.status === "active").length;
+    const active = D.projects.filter((p) => p.status === "active").length;
     const items = [
-      { key: "total",  n: fmt(CITES.total),  l: "Citations", live: true },
-      { key: "hIndex", n: fmt(CITES.hIndex), l: "h-index", live: true },
-      { key: null,     n: String(D.papers.length), l: "Publications" },
-      { key: null,     n: String(activeCount), l: "Active projects" },
+      { n: fmt(CITES.total), l: "Citations", metric: "total" },
+      { n: fmt(CITES.hIndex), l: "h-index", metric: "hIndex" },
+      { n: D.papers.length, l: "Papers and preprints" },
+      { n: active, l: "Active projects" },
     ];
     el.innerHTML = items.map((s) =>
-      `<div class="stat reveal${s.live ? " is-live" : ""}"><div class="n"${s.key ? ` data-metric="${s.key}"` : ""}>${s.n}</div><div class="l">${s.l}</div></div>`
+      `<div class="stat"><dt>${s.l}</dt><dd${s.metric ? ` data-metric="${s.metric}"` : ""}>${s.n}</dd></div>`
     ).join("");
   }
 
-  /* ---- CURRENT WORK — the featured cards on the home page ---- */
-  function renderFeaturedWork(el) {
-    el.innerHTML = "";
-    const featured = D.projects.filter((p) => p.featured && p.status === "active");
-    featured.forEach((p, i) => {
-      const ar = primaryArea(p);
-      const card = document.createElement("article");
-      card.className = "work-card reveal";
-      card.style.setProperty("--ac", areaColorVar(ar));
-      card.innerHTML =
-        `<span class="wk-index" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
-         <div class="wk-head">${iconTile(ar)}<h3>${p.title}</h3></div>
-         ${p.stage ? `<span class="stage">${p.stage}</span>` : ""}
-         <p>${p.summary}</p>
-         <div class="tags">${p.tags.map((t) => `<span>${t}</span>`).join("")}</div>`;
-
-      const chips = (p.areas || []).map((a) => chip("area", a))
-        .concat((p.presentations || []).map((id) => chip("poster", id)));
-      const row = xlinkRow("", chips);
-      if (row) card.appendChild(row);
-
-      addCardLink(card, "projects.html#" + p.id, "Open — " + p.title);
-      el.appendChild(card);
-    });
+  /* ---- home: the three newest papers ---- */
+  function renderLatest(el) {
+    const items = D.papers.slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, 3);
+    el.innerHTML = items.map((p, i) =>
+      `<article class="latest-card reveal" style="--i:${i}">
+         <p class="latest-meta"><span class="pill pill-${p.type}">${TYPE_LABEL[p.type]}</span><span>${esc(p.venueShort || p.venue)} · ${p.year}</span></p>
+         <h3><a class="stretch" href="${esc(paperHref(p))}"${p.doi ? extAttrs : ""}>${esc(p.title)}</a></h3>
+         <p class="latest-authors">${authorsHtml(p, 4)}</p>
+         <p class="latest-go" aria-hidden="true">${p.doi ? "Read the paper" : "Details"} ${ICON.arrow}</p>
+       </article>`
+    ).join("");
   }
 
-  /* ---- CONFERENCE RECORD — archive timeline, newest season first ---- */
-  function renderConfRecord(el, opts) {
-    opts = opts || {};
-    el.innerHTML = "";
-    D.presentations.forEach((po) => {
-      const isTalk = String(po.kind || "").toLowerCase() === "talk";
-      const notAttended = po.note && /not attend|did not attend/i.test(po.note);
-      const item = document.createElement("li");
-      item.className = "conf-item reveal" + (isTalk ? " is-talk" : "") + (notAttended ? " is-muted" : "");
-      if (opts.withId) item.id = "poster-" + po.id;
-
-      let statusTag = "";
-      if (po.status === "presented") statusTag = `<span class="conf-tag status-presented">Presented</span>`;
-      else if (po.note) statusTag = `<span class="conf-tag status-skip">${po.note}</span>`;
-      else if (po.status === "accepted") statusTag = `<span class="conf-tag status-accepted">Accepted</span>`;
-
-      const titleHtml = po.title
-        ? `<p class="conf-title"><span class="q">“</span>${po.title}<span class="q">”</span></p>` : "";
-
-      item.innerHTML =
-        `<div class="conf-top">
-           <span class="conf-name">${po.conf}</span>
-           <span class="conf-tag kind">${po.kind || "Poster"}</span>
-           ${statusTag}
-         </div>
-         <p class="conf-full">${po.full}</p>
-         ${titleHtml}
-         <div class="conf-meta">
-           <span>${ICON.pin} ${po.where}</span>
-           <span>${ICON.cal} ${po.when}</span>
-         </div>`;
-
-      const chips = [];
-      if (po.project) chips.push(chip("project", po.project));
-      if (po.cert) chips.push(actLink("act-cert", po.cert, "Certificate", ICON.cert, true));
-      const row = xlinkRow("", chips);
-      if (row) item.appendChild(row);
-
-      if (po.url) addCardLink(item, po.url, "Open conference page — " + po.conf);
-      el.appendChild(item);
-    });
-  }
-
-  function renderProjects(activeEl, pastEl) {
-    const make = (p) => {
-      const ar = primaryArea(p);
-      const card = document.createElement("article");
-      card.className = "project reveal";
-      card.id = p.id;
-      card.style.setProperty("--ac", areaColorVar(ar));
-
-      const badges = (p.stage ? `<span class="stage">${p.stage}</span>` : "") +
-        (p.status === "active" ? '<span class="status active">Active</span>'
-                               : `<span class="status">${p.years}</span>`);
-      card.innerHTML =
-        `<header>
-           <div class="pj-id">${iconTile(ar, true)}<h3>${p.title}</h3></div>
-           <div class="pj-badges">${badges}</div>
-         </header>
-         <p>${p.summary}</p>
-         <div class="tags">${p.tags.map((t) => `<span>${t}</span>`).join("")}</div>`;
-
-      const chips = []
-        .concat((p.areas || []).map((a) => chip("area", a)))
-        .concat((p.papers || []).map((id) => chip("paper", id)))
-        .concat((p.presentations || []).map((id) => chip("poster", id)));
-      const row = xlinkRow("Linked", chips);
-      if (row) card.appendChild(row);
-
-      /* the whole card opens the most specific thing it has */
-      let d = "";
-      const fp = (p.papers || []).map(paperById).find(Boolean);
-      if (fp && fp.doi) d = fp.doi;
-      if (!d) { const pr = (p.presentations || []).map(presById).find(Boolean); if (pr) d = pr.url; }
-      if (!d && ar) d = "research.html#area-" + ar;
-      addCardLink(card, d, "Open — " + p.title);
-      return card;
-    };
-    if (activeEl) { activeEl.innerHTML = ""; D.projects.filter((p) => p.status === "active").forEach((p) => activeEl.appendChild(make(p))); }
-    if (pastEl)   { pastEl.innerHTML = "";   D.projects.filter((p) => p.status === "past").forEach((p) => pastEl.appendChild(make(p))); }
-  }
-
-  function renderPubs(el) {
-    el.innerHTML = "";
-    D.papers.forEach((p) => {
-      const li = document.createElement("li");
-      li.id = "pub-" + p.id;
-
-      const body = document.createElement("div");
-      body.className = "pub-body";
-      body.innerHTML = `${p.authors} <span class="p-title">${p.title}</span> <span class="venue">${p.venue}</span> ${p.detail}`;
-      li.appendChild(body);
-
-      const acts = document.createElement("div");
-      acts.className = "xlinks actions";
-      if (p.doi) acts.appendChild(actLink("act-doi", p.doi, "DOI", ICON.link, true));
-      const slot = document.createElement("span");
-      slot.className = "cite-slot"; slot.dataset.paper = p.id;
-      acts.appendChild(slot);
-      if (p.project) acts.appendChild(chip("project", p.project));
-      else if (p.area) acts.appendChild(chip("area", p.area));
-      li.appendChild(acts);
-
-      const d = p.doi || (p.project ? "projects.html#" + p.project : (p.area ? "research.html#area-" + p.area : ""));
-      if (d) {
-        li.classList.add("clickable");
-        addCardLink(li, d, "Open — " + p.title + (p.doi ? " (DOI)" : ""));
-      }
-      el.appendChild(li);
-    });
-    patchPubCites();
-  }
-
-  function renderAreas(el) {
-    el.innerHTML = "";
-    D.areas.forEach((a) => {
-      const card = document.createElement("article");
-      card.className = "area-card reveal";
-      card.id = "area-" + a.id;
-      card.style.setProperty("--ac", areaColorVar(a.id));
-      card.innerHTML =
-        `<div class="ac-head">${iconTile(a)}<h2>${a.label}</h2></div>
-         <p class="ac-blurb">${a.blurb}</p>`;
-      const projs = D.projects.filter((p) => (p.areas || []).includes(a.id));
-      const papers = D.papers.filter((p) => p.area === a.id || (p.project && projs.some((pr) => pr.id === p.project)));
-      const chips = []
-        .concat(projs.map((p) => chip("project", p.id)))
-        .concat(papers.map((p) => chip("paper", p.id)));
-      const row = xlinkRow("Work", chips);
-      if (row) card.appendChild(row);
-      el.appendChild(card);
-    });
-  }
-
-  function renderTalks(el) {
-    el.innerHTML = D.presentations.map((po) => {
-      const kind = po.kind || "Poster";
-      const isTalk = kind.toLowerCase() === "talk";
-      const topic = po.title ? `“${po.title}”` : po.full;
-      const state = po.status === "presented" ? "presented" : (po.note ? po.note.toLowerCase() : "accepted");
-      return `<li${isTalk ? ' class="is-talk"' : ""}><span class="tk-conf">${po.conf} <span class="tk-kind${isTalk ? " talk" : ""}">${kind}</span></span>` +
-             `<span class="tk-topic">${topic}</span>` +
-             `<span class="tk-where">${po.where} · ${po.when} · ${state}</span></li>`;
+  /* ---- home: featured active projects, as an editorial list ---- */
+  function renderFeatured(el) {
+    const list = D.projects.filter((p) => p.featured && p.status === "active");
+    el.innerHTML = list.map((p, i) => {
+      const a = area(p.areas[0]);
+      return `<li class="feature reveal" style="--ac:${areaVar(a.id)}">
+          <span class="feature-n" aria-hidden="true">${pad2(i + 1)}</span>
+          <div class="feature-head">
+            ${tile(a)}
+            <div>
+              <h3><a class="stretch" href="${url.project(p.id)}">${esc(p.title)}</a></h3>
+              <p class="feature-meta">${statusBadge(p)}<span>${p.areas.map((id) => esc(area(id).label)).join(" · ")}</span></p>
+            </div>
+          </div>
+          <p class="feature-sum">${esc(p.summary)}</p>
+          <span class="feature-go" aria-hidden="true">${ICON.arrow}</span>
+        </li>`;
     }).join("");
   }
 
+  /* ---- research page: one card per area ---- */
+  function renderAreas(el) {
+    el.innerHTML = D.areas.map((a) => {
+      const projs = D.projects.filter((p) => p.areas.includes(a.id));
+      const papers = D.papers.filter((p) => projs.some((pr) => pr.id === p.project));
+      const row = (p) =>
+        `<li><a href="${url.project(p.id)}"><span>${esc(p.title)}</span>${
+          p.status === "past" ? `<small>${esc(p.years || "Past")}</small>` : (p.stage ? `<small>${esc(p.stage)}</small>` : "<small>Active</small>")
+        }</a></li>`;
+      return `<article class="card area-card reveal" id="area-${a.id}" style="--ac:${areaVar(a.id)}">
+          <header class="area-head">
+            ${tile(a, "tile-lg")}
+            <div>
+              <h2>${esc(a.label)}</h2>
+              <p class="area-count">${projs.length} project${projs.length === 1 ? "" : "s"}${papers.length ? ` · ${papers.length} paper${papers.length === 1 ? "" : "s"}` : ""}</p>
+            </div>
+          </header>
+          <p class="area-blurb">${esc(a.blurb)}</p>
+          <ul class="area-projects">${projs.map(row).join("")}</ul>
+          ${papers.length ? `<div class="chips">${papers.map((p) => chip("paper", p.id)).join("")}</div>` : ""}
+        </article>`;
+    }).join("");
+  }
+
+  /* ---- projects page ---- */
+  /* the whole card opens the most specific thing the project has */
+  function projectDest(p) {
+    const firstPaper = (p.papers || []).map(paper).find((x) => x && x.doi);
+    if (firstPaper) return { href: firstPaper.doi, ext: true };
+    const firstTalk = (p.presentations || []).map(talk).find((x) => x && x.url);
+    if (firstTalk) return { href: firstTalk.url, ext: true };
+    return { href: url.area(p.areas[0]), ext: false };
+  }
+  function projectCard(p) {
+    const a = area(p.areas[0]);
+    const d = projectDest(p);
+    const chips = []
+      .concat(p.areas.map((id) => chip("area", id)))
+      .concat((p.papers || []).map((id) => chip("paper", id)))
+      .concat((p.presentations || []).map((id) => chip("talk", id)));
+    return `<article class="card project reveal" id="${p.id}" data-areas="${p.areas.join(" ")}" style="--ac:${areaVar(a.id)}">
+        <header class="project-head">
+          ${tile(a)}
+          <div class="project-title">
+            <h3><a class="stretch" href="${esc(d.href)}"${d.ext ? extAttrs : ""}>${esc(p.title)}</a></h3>
+            ${p.with ? `<p class="project-with">${esc(p.with)}</p>` : ""}
+          </div>
+          <div class="project-badges">${statusBadge(p)}</div>
+        </header>
+        <p class="project-sum">${esc(p.summary)}</p>
+        ${(p.tags || []).length ? `<p class="project-tags">${p.tags.map(esc).join(" · ")}</p>` : ""}
+        <div class="chips">${chips.join("")}</div>
+      </article>`;
+  }
+  function renderProjects(activeEl, pastEl) {
+    if (activeEl) activeEl.innerHTML = D.projects.filter((p) => p.status === "active").map(projectCard).join("");
+    if (pastEl) pastEl.innerHTML = D.projects.filter((p) => p.status === "past").map(projectCard).join("");
+  }
+  /* area filter above the project grids */
+  function renderProjectFilter(el) {
+    const count = (id) => D.projects.filter((p) => p.areas.includes(id)).length;
+    el.innerHTML =
+      `<button type="button" class="filter is-on" data-filter="all" aria-pressed="true">All <span>${D.projects.length}</span></button>` +
+      D.areas.map((a) =>
+        `<button type="button" class="filter" data-filter="${a.id}" aria-pressed="false" style="--ac:${areaVar(a.id)}"><i aria-hidden="true"></i>${esc(a.label)} <span>${count(a.id)}</span></button>`
+      ).join("");
+
+    const apply = (id) => {
+      el.querySelectorAll(".filter").forEach((b) => {
+        const on = b.dataset.filter === id;
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+      doc.querySelectorAll(".project").forEach((c) => {
+        c.hidden = !(id === "all" || c.dataset.areas.split(" ").includes(id));
+        if (!c.hidden) c.classList.add("is-in");
+      });
+      doc.querySelectorAll("[data-project-group]").forEach((g) => {
+        g.hidden = !g.querySelector(".project:not([hidden])");
+      });
+      const status = $("filter-status");
+      if (status) {
+        const n = doc.querySelectorAll(".project:not([hidden])").length;
+        status.textContent = id === "all" ? "" : `Showing ${n} project${n === 1 ? "" : "s"} in ${area(id).label}.`;
+      }
+    };
+    el.addEventListener("click", (ev) => {
+      const b = ev.target.closest(".filter");
+      if (b) apply(b.dataset.filter);
+    });
+    return apply;
+  }
+
+  /* ---- publications page ---- */
+  function pubItem(p) {
+    const title = p.doi
+      ? `<a class="stretch" href="${esc(p.doi)}"${extAttrs}>${esc(p.title)}</a>`
+      : esc(p.title);
+    return `<li class="pub reveal" id="pub-${p.id}">
+        <span class="pub-year">${p.year}</span>
+        <div class="pub-body">
+          <h3 class="pub-title">${title}</h3>
+          <p class="pub-authors">${authorsHtml(p)}</p>
+          <p class="pub-venue">${venueLine(p)}</p>
+          <div class="actions">
+            ${p.doi ? act(p.doi, p.arxiv ? "arXiv" : "DOI", ICON.link, true) : ""}
+            <span class="cite-slot" data-paper="${p.id}"></span>
+            <button type="button" class="act" data-bibtex="${p.id}">${ICON.copy}<span>BibTeX</span></button>
+            ${p.project ? chip("project", p.project) : ""}
+          </div>
+        </div>
+      </li>`;
+  }
+  function renderPubs(el) {
+    el.innerHTML = PUB_GROUPS.map(([type, label]) => {
+      const list = D.papers.filter((p) => p.type === type);
+      if (!list.length) return "";
+      return `<section class="pub-group" aria-labelledby="pubs-${type}">
+          <h2 class="group-label" id="pubs-${type}">${label}<span>${list.length}</span></h2>
+          <ol class="pub-list">${list.map(pubItem).join("")}</ol>
+        </section>`;
+    }).join("");
+    patchPubCites();
+  }
+
+  function talkItem(t) {
+    const isTalk = String(t.kind).toLowerCase() === "talk";
+    const heading = t.title || t.conf;
+    const title = t.url
+      ? `<a class="stretch" href="${esc(t.url)}"${extAttrs}>${esc(heading)}</a>`
+      : esc(heading);
+    const badges =
+      `<span class="badge ${isTalk ? "badge-talk" : "badge-quiet"}">${esc(t.kind)}</span>` +
+      (t.role ? `<span class="badge badge-quiet">${esc(t.role)}</span>` : "") +
+      (t.note ? `<span class="badge badge-quiet">${esc(t.note)}</span>` : "");
+    const actions =
+      (t.project ? chip("project", t.project) : "") +
+      (t.cert ? act(t.cert, "Certificate", ICON.award, true) : "");
+    return `<li class="talk reveal${isTalk ? " is-talk" : ""}${t.status === "presented" ? "" : " is-muted"}" id="poster-${t.id}">
+        <span class="pub-year">${t.year}</span>
+        <div class="pub-body">
+          <p class="talk-badges">${badges}</p>
+          <h3 class="pub-title">${title}</h3>
+          <p class="talk-conf">${t.title ? `<strong>${esc(t.conf)}</strong>${t.full ? " · " : ""}` : ""}${esc(t.full || "")}</p>
+          <p class="talk-meta"><span>${ICON.pin}${esc(t.where)}</span><span>${ICON.cal}${esc(t.when)}</span></p>
+          ${actions ? `<div class="actions">${actions}</div>` : ""}
+        </div>
+      </li>`;
+  }
+  function renderTalks(el) {
+    el.innerHTML = D.presentations.map(talkItem).join("");
+  }
+
+  /* ---- CV page ---- */
+  function renderCV(el) {
+    const C = D.cv || {};
+    const rows = (list) => (list || []).map((r) =>
+      `<div class="cv-row">
+         <div class="cv-when">${esc(r.when)}</div>
+         <div class="cv-what">
+           <h3>${esc(r.what)}</h3>
+           ${r.where ? `<p class="cv-where">${esc(r.where)}</p>` : ""}
+           ${(r.notes || []).map((n) => `<p>${n}</p>`).join("")}
+         </div>
+       </div>`
+    ).join("");
+
+    const pubs = PUB_GROUPS.map(([type, label]) => {
+      const list = D.papers.filter((p) => p.type === type);
+      if (!list.length) return "";
+      return `<h3 class="cv-sub">${label}</h3>
+        <ol class="cv-pubs">${list.map((p) =>
+          `<li>${authorsHtml(p)}. ${esc(p.title)}. ${venueLine(p)}${
+            p.doi ? ` <a class="cv-doi" href="${esc(p.doi)}" data-doi="${esc(p.doi.replace(/^https?:\/\/doi\.org\//, ""))}"${extAttrs}>${p.arxiv ? "arXiv" : "DOI"}</a>` : ""
+          }</li>`
+        ).join("")}</ol>`;
+    }).join("");
+
+    const talks = D.presentations.filter((t) => t.status === "presented").map((t) => {
+      const kind = (t.role ? "Poster co-author" : t.kind);
+      return `<div class="cv-row">
+          <div class="cv-when">${t.year}</div>
+          <div class="cv-what">
+            <h3>${esc(t.title || t.conf)}</h3>
+            <p>${esc(kind)}, ${esc(t.conf)}${t.full ? ", " + esc(t.full) : ""}, ${esc(t.where)}.</p>
+          </div>
+        </div>`;
+    }).join("");
+
+    const section = (id, title, body) =>
+      body ? `<section class="cv-section reveal" aria-labelledby="cv-${id}"><h2 id="cv-${id}">${title}</h2>${body}</section>` : "";
+
+    el.innerHTML =
+      section("education", "Education and training", rows(C.education)) +
+      section("experience", "Research experience", rows(C.experience)) +
+      section("publications", "Publications", pubs) +
+      section("presentations", "Presentations", talks) +
+      section("service", "Teaching, mentoring, and service", rows(C.service)) +
+      section("honors", "Honors and awards", rows(C.honors)) +
+      section("skills", "Skills and languages",
+        (C.skills ? `<p>${esc(C.skills)}</p>` : "") + (C.languages ? `<p>${esc(C.languages)}</p>` : ""));
+  }
+
+  /* ---- optional portrait: swaps the monogram for profile.photo ---- */
+  function renderPortraits() {
+    const src = (D.profile || {}).photo;
+    if (!src) return;
+    doc.querySelectorAll("[data-portrait]").forEach((el) => {
+      const img = new Image();
+      img.alt = "Portrait of " + D.profile.name;
+      img.loading = "lazy";
+      img.onload = () => { el.textContent = ""; el.appendChild(img); el.classList.add("has-photo"); };
+      img.src = src;
+    });
+  }
+
   /* ============================================================
-     LIVE CITATIONS — citations.json (auto-refreshed from Scholar)
+     4. LIVE CITATIONS — citations.json, refreshed from Scholar
      ============================================================ */
+  let CITES = Object.assign({ perPaper: {} }, D.metrics || {});
+  const scholarUrl = () => CITES.profile || (D.profile || {}).scholar || "#";
+
   function patchMetrics() {
-    document.querySelectorAll('[data-metric="total"]').forEach((e) => (e.innerHTML = fmt(CITES.total)));
-    document.querySelectorAll('[data-metric="hIndex"]').forEach((e) => (e.textContent = fmt(CITES.hIndex)));
+    ["total", "hIndex", "i10Index"].forEach((k) => {
+      doc.querySelectorAll('[data-metric="' + k + '"]').forEach((e) => { e.textContent = fmt(CITES[k]); });
+    });
   }
   function patchPubCites() {
     const per = CITES.perPaper || {};
-    document.querySelectorAll(".cite-slot").forEach((slot) => {
+    doc.querySelectorAll(".cite-slot").forEach((slot) => {
       const c = per[slot.dataset.paper];
       slot.innerHTML = (typeof c === "number" && c > 0)
-        ? `<a class="xlink is-action act-cite" href="${scholarUrl()}" target="_blank" rel="noopener" title="Citations (Google Scholar)">${ICON.cite}<span>Cited by <b>${c}</b></span></a>`
+        ? `<a class="act act-cite" href="${esc(scholarUrl())}"${extAttrs} title="Citations on Google Scholar">${ICON.quote}<span>Cited by <b>${fmt(c)}</b></span></a>`
         : "";
     });
   }
   function renderCiteNote() {
-    document.querySelectorAll(".cite-note").forEach((el) => {
-      const up = CITES.updated ? ` · last synced ${CITES.updated}` : "";
-      const h = (typeof CITES.hIndex === "number") ? ` · h-index ${CITES.hIndex}` : "";
-      const i10 = (typeof CITES.i10Index === "number") ? ` · i10 ${CITES.i10Index}` : "";
+    doc.querySelectorAll(".cite-note").forEach((el) => {
+      let when = "";
+      if (CITES.updated) {
+        const d = new Date(CITES.updated + "T12:00:00");
+        when = isNaN(d) ? CITES.updated : d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+      }
       el.innerHTML =
-        `<span class="sync" aria-hidden="true">↻</span> Citation metrics update automatically from ` +
-        `<a href="${scholarUrl()}" target="_blank" rel="noopener">Google Scholar</a>${h}${i10}${up}.`;
+        `Citation counts from <a href="${esc(scholarUrl())}"${extAttrs}>Google Scholar</a>` +
+        (when ? `, last synced ${esc(when)}.` : ".");
     });
   }
   function applyCites() { patchMetrics(); patchPubCites(); renderCiteNote(); }
 
   function loadCitations() {
-    // 1) instant: last good value cached locally
-    try {
-      const cached = JSON.parse(localStorage.getItem("cites") || "null");
-      if (cached && typeof cached.total === "number") CITES = Object.assign({}, CITES, cached);
-    } catch (e) { /* ignore */ }
     applyCites();
-    // 2) live: same-origin citations.json (cache-busted daily)
+    /* same-origin citations.json, cache-busted once a day */
     const d = new Date();
-    const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-    fetch("citations.json?d=" + stamp, { cache: "no-cache" })
+    const stamp = "" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+    fetch("citations.json?d=" + stamp)
       .then((r) => (r.ok ? r.json() : null))
       .then((c) => {
-        if (c && typeof c.total === "number") {
-          CITES = Object.assign({}, CITES, c);
-          try { localStorage.setItem("cites", JSON.stringify(c)); } catch (e) { /* ignore */ }
-          applyCites();
-        }
+        if (c && typeof c.total === "number") { CITES = Object.assign({}, CITES, c); applyCites(); }
       })
-      .catch(() => { /* offline / file missing → keep fallback */ });
+      .catch(() => { /* offline or opened from disk: keep the data.js fallback */ });
   }
 
   /* ============================================================
-     HERO ART — a generative squiggle / entropy field
+     5. HERO FIGURE — "one molecule at a time"
      ------------------------------------------------------------
-     Three layers over a fixed 1200x520 viewBox:
-       · two smooth "information density" waves (sine sums), and
-       · a synthetic nanopore squiggle: piecewise dwell levels
-         with noise, scrolling right-to-left.
-     The squiggle is generated once over a period P and drawn
-     twice side by side, so translating by 0..P loops seamlessly.
-     Everything is periodic in the viewBox width, deterministic
-     (fixed seed → same art every load), and paused whenever the
-     hero is off-screen or the visitor prefers reduced motion.
+     A schematic, not data. Top: a synthetic nanopore current
+     trace. Middle: six DNA molecules read at the same nine CpG
+     sites, drawn as a methylation lollipop plot (filled = marked).
+     Bottom: the per-site average. Two pairs of neighbouring sites
+     are shaded: both pairs average one half at every site, but in
+     one pair the marks always travel together on a molecule and
+     in the other they never do. Site averages cannot tell those
+     apart; reading single molecules can.
+     Deterministic (fixed seed), so it is identical on every visit.
      ============================================================ */
-  function heroArt(svg) {
-    const W = 1200, H = 520, P = 2400;   // viewBox, and the squiggle's period
+  function heroFigure(svg) {
+    const W = 500, H = 392, X0 = 16, X1 = W - 16;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
 
-    // deterministic PRNG — the art is identical on every visit
-    let seed = 20260921;
-    const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
-
-    const mk = (tag, attrs) => {
-      const e = document.createElementNS(SVGNS, tag);
+    let seed = 20261215;
+    const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const mk = (tag, attrs, parent) => {
+      const e = doc.createElementNS(SVGNS, tag);
       for (const k in attrs) e.setAttribute(k, attrs[k]);
+      (parent || svg).appendChild(e);
       return e;
     };
+    const label = (x, y, text, cls) => { mk("text", { x, y, class: cls || "hf-label" }).textContent = text; };
 
-    /* ---- layer 1 & 3: smooth waves, recomputed per frame ---- */
-    const waves = [
-      { y: 150, amp: 26, k: [1, 2, 3], spd: 0.00022, w: 1.4, stroke: "var(--art-line)",   op: 0.55 },
-      { y: 300, amp: 40, k: [1, 3, 5], spd: -0.00015, w: 1.8, stroke: "var(--art-line-2)", op: 0.5 },
+    /* ---- raw signal: dwell levels plus sensor noise ---- */
+    label(X0, 16, "RAW SIGNAL · ONE READ");
+    const TOP = 32, BOT = 104;
+    [0, 0.5, 1].forEach((f) => mk("line", { class: "hf-grid", x1: X0, x2: X1, y1: BOT - f * (BOT - TOP), y2: BOT - f * (BOT - TOP) }));
+    let d = "", x = X0, lvl = 0.5;
+    while (x < X1 - 0.5) {
+      lvl = Math.min(0.93, Math.max(0.07, lvl + (rnd() - 0.5) * 0.74));
+      const xe = Math.min(X1, x + 7 + rnd() * 14);
+      const yb = BOT - lvl * (BOT - TOP);
+      d += (d ? "L" : "M") + x.toFixed(1) + " " + yb.toFixed(1);
+      const n = Math.max(2, Math.round((xe - x) / 3));
+      for (let s = 1; s <= n; s++) d += "L" + (x + ((xe - x) * s) / n).toFixed(1) + " " + (yb + (rnd() - 0.5) * 4.6).toFixed(1);
+      x = xe;
+    }
+    mk("path", { class: "hf-trace", d });
+    const scan = mk("g", { class: "hf-scan" });
+    mk("line", { x1: X0, x2: X0, y1: TOP - 6, y2: BOT + 6 }, scan);
+
+    /* ---- single molecules ---- */
+    const SITES = [48, 98, 158, 184, 244, 304, 330, 392, 452];
+    const READS = [
+      [1, 0, 1, 1, 1, 1, 0, 0, 1],
+      [1, 0, 0, 0, 1, 0, 1, 1, 1],
+      [1, 1, 1, 1, 0, 0, 1, 0, 1],
+      [0, 0, 0, 0, 1, 1, 0, 0, 1],
+      [1, 0, 0, 0, 1, 1, 0, 1, 0],
+      [1, 0, 1, 1, 0, 0, 1, 0, 1],
     ];
-    waves.forEach((wv) => {
-      // three harmonics with random phases, all periodic over W
-      wv.ph = wv.k.map(() => rnd() * Math.PI * 2);
-      wv.el = mk("path", { class: "art-trace", stroke: wv.stroke, "stroke-width": wv.w, opacity: wv.op });
-      svg.appendChild(wv.el);
+    const ROW0 = 188, ROWH = 26, AVG_BASE = 382, AVG_H = 26;
+
+    /* the two neighbouring pairs the caption talks about */
+    [[2, 3, "always together"], [5, 6, "never together"]].forEach(([a, b, text]) => {
+      mk("rect", { class: "hf-pair", x: SITES[a] - 14, y: 160, width: SITES[b] - SITES[a] + 28, height: AVG_BASE - 160 + 6, rx: 9 });
+      mk("text", { class: "hf-note", x: (SITES[a] + SITES[b]) / 2, y: 152, "text-anchor": "middle" }).textContent = text;
     });
-    function waveD(wv, t) {
-      let d = "";
-      for (let x = 0; x <= W; x += 12) {
-        let y = wv.y;
-        wv.k.forEach((k, i) => {
-          y += (wv.amp / (i + 1)) * Math.sin((2 * Math.PI * k * x) / W + wv.ph[i] + t * wv.spd * (i + 1) * 1000);
-        });
-        d += (x === 0 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1);
-      }
-      return d;
-    }
 
-    /* ---- layer 2: the squiggle — dwell levels + within-level noise ---- */
-    function squiggleD(x0) {
-      let d = "", x = x0, lvl = 0.5;
-      while (x < x0 + P) {
-        // a new pore level: a random walk, kept inside [0.1, 0.9].
-        // Small steps and short dwells on purpose — with tall steps and long
-        // holds the trace stops reading as current and starts reading as a
-        // city skyline.
-        lvl = Math.min(0.9, Math.max(0.1, lvl + (rnd() - 0.5) * 0.34));
-        const dwell = 5 + rnd() * 12;                 // translocation dwell time
-        const yBase = 424 - lvl * 108;
-        // step into the new level, then hold it with a little sensor noise
-        d += (d ? "L" : "M") + x.toFixed(1) + " " + yBase.toFixed(1);
-        const steps = Math.max(2, Math.round(dwell / 3));
-        for (let s = 1; s <= steps; s++) {
-          const y = yBase + (rnd() - 0.5) * 4.5;
-          d += "L" + (x + (dwell * s) / steps).toFixed(1) + " " + y.toFixed(1);
-        }
-        x += dwell;
-      }
-      return d;
-    }
-    const sqGroup = mk("g", {});
-    const sqPath = squiggleD(0);
-    // drawn twice, offset by exactly one period → a seamless loop
-    [0, P].forEach((dx) => {
-      const g = mk("g", { transform: `translate(${dx},0)` });
-      g.appendChild(mk("path", { class: "art-trace", d: sqPath, stroke: "var(--art-line)", "stroke-width": 1.2, opacity: 0.45 }));
-      sqGroup.appendChild(g);
+    label(X0, 132, "SINGLE MOLECULES · SAME NINE SITES");
+    READS.forEach((row, r) => {
+      const y = ROW0 + r * ROWH;
+      mk("line", { class: "hf-read", x1: X0, x2: X1, y1: y, y2: y });
+      row.forEach((on, s) => {
+        const g = mk("g", { class: "hf-pin", style: `--d:${250 + s * 55 + r * 35}ms` });
+        mk("line", { class: "hf-stem", x1: SITES[s], x2: SITES[s], y1: y, y2: y - 6 }, g);
+        mk("circle", { class: on ? "hf-on" : "hf-off", cx: SITES[s], cy: y - 11, r: 5 }, g);
+      });
     });
-    svg.appendChild(sqGroup);
 
-    /* ---- sampled points along the squiggle, as a faint constellation ---- */
-    const dots = mk("g", { opacity: 0.55 });
-    for (let i = 0; i < 26; i++) {
-      dots.appendChild(mk("circle", {
-        class: "art-dot", cx: (rnd() * W).toFixed(0), cy: (60 + rnd() * 300).toFixed(0), r: (1 + rnd() * 1.8).toFixed(1),
-      }));
-    }
-    svg.appendChild(dots);
-
-    /* ---- animation: ~30fps, paused when off-screen ---- */
-    function draw(t) { waves.forEach((wv) => wv.el.setAttribute("d", waveD(wv, t))); }
-    draw(0);
-
-    if (reduceMotion) { sqGroup.setAttribute("transform", "translate(0,0)"); return; }
-
-    let raf = null, last = 0, running = false;
-    const start = performance.now();
-    function loop(now) {
-      if (!running) { raf = null; return; }
-      if (now - last > 33) {                    // cap at ~30fps — this is background art
-        last = now;
-        const t = now - start;
-        draw(t);
-        // scroll one period every 60s, then wrap invisibly
-        const off = -((t * 0.04) % P);
-        sqGroup.setAttribute("transform", `translate(${off.toFixed(1)},0)`);
-      }
-      raf = requestAnimationFrame(loop);
-    }
-    function setRunning(on) {
-      if (on === running) return;
-      running = on;
-      if (on && !raf) raf = requestAnimationFrame(loop);
-    }
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver((es) => setRunning(es[0].isIntersecting), { threshold: 0 }).observe(svg);
-    } else setRunning(true);
-    document.addEventListener("visibilitychange", () => setRunning(!document.hidden));
+    /* ---- site average ---- */
+    label(X0, 344, "SITE AVERAGE");
+    SITES.forEach((sx, s) => {
+      const frac = READS.reduce((n, row) => n + row[s], 0) / READS.length;
+      mk("rect", { class: "hf-track", x: sx - 5, y: AVG_BASE - AVG_H, width: 10, height: AVG_H, rx: 2.5 });
+      mk("rect", { class: "hf-bar", x: sx - 5, y: AVG_BASE - frac * AVG_H, width: 10, height: frac * AVG_H, rx: 2.5 });
+    });
   }
 
   /* ============================================================
-     RESEARCH MAP — lightweight force-directed graph (SVG)
+     6. RESEARCH MAP — "threads"
+     ------------------------------------------------------------
+     Three columns of real links (areas → projects → papers) with
+     an SVG layer of curves drawn between them. Projects are
+     ordered by the average position of their areas and papers by
+     the position of their project, which keeps crossings low.
+     Hovering or focusing a node lights its whole thread.
      ============================================================ */
-  function buildGraph() {
-    const nodes = [];
-    const push = (type, id, label, r) => nodes.push({ type, id, label, r, x: 0, y: 0, vx: 0, vy: 0 });
-    D.areas.forEach((a) => push("area", a.id, a.short || a.label, 15));
-    D.projects.forEach((p) => push("project", p.id, trunc(p.title, 24), 9));
-    D.papers.forEach((p) => push("paper", p.id, shortLabel("paper", p.id), 6));
+  function initThreads(root) {
+    const svg = root.querySelector(".threads-links");
+    const col = (name) => root.querySelector('[data-col="' + name + '"]');
+    if (!svg || !col("area")) return;
 
-    const index = {};
-    nodes.forEach((n, i) => (index[n.type + ":" + n.id] = i));
-    const edges = [];
-    const addEdge = (aKey, bKey, len) => {
-      const a = index[aKey], b = index[bKey];
-      if (a == null || b == null) return;
-      if (edges.some((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a))) return;
-      edges.push({ a, b, len });
+    const areaPos = {};
+    D.areas.forEach((a, i) => { areaPos[a.id] = i; });
+    const bary = (p) => p.areas.reduce((s, id) => s + areaPos[id], 0) / p.areas.length;
+    const projs = D.projects.slice().sort((a, b) => (areaPos[a.areas[0]] - areaPos[b.areas[0]]) || (bary(a) - bary(b)));
+    const projPos = {};
+    projs.forEach((p, i) => { projPos[p.id] = i; });
+    const papers = D.papers.filter((p) => project(p.project)).sort((a, b) => (projPos[a.project] - projPos[b.project]) || (b.year - a.year));
+
+    /* ---- nodes ---- */
+    col("area").innerHTML = D.areas.map((a) => {
+      const n = D.projects.filter((p) => p.areas.includes(a.id)).length;
+      return `<a class="t-node t-area" href="${url.area(a.id)}" data-key="area:${a.id}" style="--ac:${areaVar(a.id)}">
+          ${tile(a)}<span class="t-text"><span class="t-label" data-short="${esc(a.short)}">${esc(a.label)}</span><span class="t-sub">${n} project${n === 1 ? "" : "s"}</span></span>
+        </a>`;
+    }).join("");
+    col("project").innerHTML = projs.map((p) =>
+      `<a class="t-node t-project${p.status === "past" ? " is-past" : ""}" href="${url.project(p.id)}" data-key="project:${p.id}" data-status="${p.status}" style="--ac:${areaVar(p.areas[0])}">
+         <i aria-hidden="true"></i><span class="t-label">${esc(p.short || p.title)}</span>${p.status === "past" ? `<span class="t-sub">${esc(p.years || "")}</span>` : ""}
+       </a>`
+    ).join("");
+    col("paper").innerHTML = papers.map((p) =>
+      `<a class="t-node t-paper" href="${url.paper(p.id)}" data-key="paper:${p.id}" data-status="${project(p.project).status}" style="--ac:${areaVar(project(p.project).areas[0])}" title="${esc(p.title)}">
+         ${ICON.doc}<span class="t-label">${esc(p.venueShort || p.venue)}</span><span class="t-sub">${p.year}</span>
+       </a>`
+    ).join("");
+
+    const nodeEl = {};
+    root.querySelectorAll(".t-node").forEach((n) => { nodeEl[n.dataset.key] = n; });
+
+    /* ---- links ---- */
+    const links = [];
+    const addLink = (from, to, colorId, primary) => {
+      const el = doc.createElementNS(SVGNS, "path");
+      el.setAttribute("class", "t-link" + (primary ? " is-primary" : ""));
+      el.style.setProperty("--lc", areaVar(colorId));
+      svg.appendChild(el);
+      links.push({ from, to, el });
     };
-    D.projects.forEach((p) => {
-      (p.areas || []).forEach((a) => addEdge("project:" + p.id, "area:" + a, 132));
-      (p.papers || []).forEach((id) => addEdge("project:" + p.id, "paper:" + id, 74));
-    });
-    D.papers.forEach((p) => {
-      if (p.project) addEdge("project:" + p.project, "paper:" + p.id, 74);
-      if (p.area) addEdge("area:" + p.area, "paper:" + p.id, 108);
-    });
-    return { nodes, edges, index };
-  }
+    projs.forEach((p) => p.areas.forEach((id, i) => addLink("area:" + id, "project:" + p.id, id, i === 0)));
+    papers.forEach((p) => addLink("project:" + p.project, "paper:" + p.id, project(p.project).areas[0], true));
 
-  function initGraph(svg) {
-    const { nodes, edges } = buildGraph();
-
-    const neighborsOf = (ni) => {
-      const ns = new Set([ni]); const es = new Set();
-      edges.forEach((e, i) => { if (e.a === ni || e.b === ni) { es.add(i); ns.add(e.a); ns.add(e.b); } });
-      return { ns, es };
-    };
-
-    let W = svg.clientWidth || 800, H = svg.clientHeight || 540;
-    const mass = (n) => (n.type === "area" ? 3.4 : n.type === "project" ? 1.6 : 1);
-    /* Repulsion weight, separate from mass. Area hubs carry a permanent text
-       label, so they need a wider berth than their radius suggests or the
-       labels collide in the middle of the map. */
-    const rep = (n) => (n.type === "area" ? 2.6 : n.type === "project" ? 1 : 0.75);
-
-    const cx = () => W / 2, cy = () => H / 2;
-    function seed() {
-      const areas = nodes.filter((n) => n.type === "area");
-      areas.forEach((n, i) => {
-        const t = (i / areas.length) * Math.PI * 2;
-        n.x = cx() + Math.cos(t) * Math.min(W, H) * 0.22;
-        n.y = cy() + Math.sin(t) * Math.min(W, H) * 0.22;
-      });
-      nodes.filter((n) => n.type !== "area").forEach((n, i) => {
-        const t = (i / nodes.length) * Math.PI * 2 * 3.3;
-        n.x = cx() + Math.cos(t) * Math.min(W, H) * (0.30 + 0.12 * (i % 3));
-        n.y = cy() + Math.sin(t) * Math.min(W, H) * (0.30 + 0.12 * (i % 3));
-      });
-    }
-    seed();
-
-    const gRoot = document.createElementNS(SVGNS, "g");
-    gRoot.setAttribute("class", "graph");
-    const gEdges = document.createElementNS(SVGNS, "g");
-    const gNodes = document.createElementNS(SVGNS, "g");
-    gRoot.appendChild(gEdges); gRoot.appendChild(gNodes);
-    svg.appendChild(gRoot);
-
-    const edgeEls = edges.map(() => {
-      const l = document.createElementNS(SVGNS, "line");
-      l.setAttribute("class", "graph-edge");
-      gEdges.appendChild(l);
-      return l;
-    });
-    const nodeEls = nodes.map((n) => {
-      const g = document.createElementNS(SVGNS, "g");
-      // area nodes carry their own thread colour (see .a-<id> rules in styles.css)
-      g.setAttribute("class", "graph-node " + n.type + (n.type === "area" ? " a-" + n.id : ""));
-      g.dataset.i = nodes.indexOf(n);
-      g.setAttribute("tabindex", "0");
-      g.setAttribute("role", "button");
-      g.setAttribute("aria-label", n.type + ": " + n.label);
-      if (n.type === "area") g.style.color = areaColorVar(n.id);
-      // a soft ring that blooms on hover
-      const halo = document.createElementNS(SVGNS, "circle");
-      halo.setAttribute("class", "halo");
-      halo.setAttribute("r", n.r + 7);
-      halo.setAttribute("stroke-width", "6");
-      const c = document.createElementNS(SVGNS, "circle");
-      c.setAttribute("r", n.r);
-      const t = document.createElementNS(SVGNS, "text");
-      t.setAttribute("text-anchor", "middle");
-      t.setAttribute("dy", n.r + 12);
-      t.textContent = n.label;
-      g.appendChild(halo); g.appendChild(c); g.appendChild(t);
-      gNodes.appendChild(g);
-      return g;
-    });
-
-    function paint() {
-      edges.forEach((e, i) => {
-        const a = nodes[e.a], b = nodes[e.b];
-        edgeEls[i].setAttribute("x1", a.x); edgeEls[i].setAttribute("y1", a.y);
-        edgeEls[i].setAttribute("x2", b.x); edgeEls[i].setAttribute("y2", b.y);
-      });
-      nodes.forEach((n, i) => nodeEls[i].setAttribute("transform", `translate(${n.x},${n.y})`));
-    }
-
-    let alpha = 1, raf = null, dragging = null;
-    function step() {
-      const REP = 3800, KS = 0.05, KC = 0.009;
-      for (const n of nodes) { n.fx = 0; n.fy = 0; }
-      for (let i = 0; i < nodes.length; i++) {
-        for (let j = i + 1; j < nodes.length; j++) {
-          const a = nodes[i], b = nodes[j];
-          let dx = a.x - b.x, dy = a.y - b.y;
-          let d2 = dx * dx + dy * dy; if (d2 < 0.01) { dx = Math.random(); dy = Math.random(); d2 = 1; }
-          const d = Math.sqrt(d2); const f = (REP * rep(a) * rep(b)) / d2;
-          const ux = dx / d, uy = dy / d;
-          a.fx += ux * f; a.fy += uy * f; b.fx -= ux * f; b.fy -= uy * f;
-        }
+    /* neighbours of a node: everything on a thread through it */
+    function threadOf(key) {
+      const keys = new Set([key]);
+      const [kind] = key.split(":");
+      const grow = (test) => links.forEach((l) => { if (test(l)) { keys.add(l.from); keys.add(l.to); } });
+      if (kind === "area") {
+        grow((l) => l.from === key);
+        const mine = new Set(keys);
+        grow((l) => mine.has(l.from) && l.from.startsWith("project:"));
+      } else if (kind === "project") {
+        grow((l) => l.from === key || l.to === key);
+      } else {
+        grow((l) => l.to === key);
+        const mine = new Set(keys);
+        grow((l) => mine.has(l.to) && l.to.startsWith("project:"));
       }
-      for (const e of edges) {
-        const a = nodes[e.a], b = nodes[e.b];
-        let dx = b.x - a.x, dy = b.y - a.y;
-        const d = Math.sqrt(dx * dx + dy * dy) || 1;
-        const f = (d - e.len) * KS; const ux = dx / d, uy = dy / d;
-        a.fx += ux * f; a.fy += uy * f; b.fx -= ux * f; b.fy -= uy * f;
-      }
-      /* The map is much wider than it is tall, so pull weakly on x and
-         firmly on y — otherwise the graph balls up in the middle and
-         leaves the left and right thirds empty. */
-      for (const n of nodes) { n.fx += (cx() - n.x) * KC * 0.5; n.fy += (cy() - n.y) * KC * 1.5; }
-
-      const pad = 26;
-      for (const n of nodes) {
-        if (dragging === n) continue;
-        const m = mass(n);
-        n.vx = (n.vx + n.fx / m) * 0.82;
-        n.vy = (n.vy + n.fy / m) * 0.82;
-        n.vx = Math.max(-30, Math.min(30, n.vx));
-        n.vy = Math.max(-30, Math.min(30, n.vy));
-        n.x += n.vx * alpha; n.y += n.vy * alpha;
-        n.x = Math.max(pad + n.r, Math.min(W - pad - n.r, n.x));
-        n.y = Math.max(pad + n.r, Math.min(H - pad - n.r * 2, n.y));
-      }
+      return keys;
     }
-    function loop() {
-      step(); paint();
-      alpha *= 0.985;
-      if (alpha > 0.02 || dragging) raf = requestAnimationFrame(loop);
-      else raf = null;
+    function light(key) {
+      const keys = threadOf(key);
+      root.classList.add("has-focus");
+      Object.keys(nodeEl).forEach((k) => nodeEl[k].classList.toggle("is-lit", keys.has(k)));
+      links.forEach((l) => l.el.classList.toggle("is-lit", keys.has(l.from) && keys.has(l.to)));
     }
-    function kick(a) { alpha = Math.max(alpha, a || 0.5); if (!raf) raf = requestAnimationFrame(loop); }
-
-    if (reduceMotion) { for (let k = 0; k < 320; k++) step(); paint(); }
-    else loop();
-
-    const panel = document.getElementById("graph-panel");
-    function highlight(ni) {
-      const { ns, es } = neighborsOf(ni);
-      gRoot.classList.add("dimmed");
-      nodeEls.forEach((el, i) => el.classList.toggle("lit", ns.has(i)));
-      edgeEls.forEach((el, i) => el.classList.toggle("lit", es.has(i)));
+    function clear() {
+      root.classList.remove("has-focus");
+      Object.keys(nodeEl).forEach((k) => nodeEl[k].classList.remove("is-lit"));
+      links.forEach((l) => l.el.classList.remove("is-lit"));
     }
-    function clearHi() {
-      gRoot.classList.remove("dimmed");
-      nodeEls.forEach((el) => el.classList.remove("lit"));
-      edgeEls.forEach((el) => el.classList.remove("lit"));
-    }
-    function showPanel(n) {
-      if (!panel) return;
-      const colorVar = n.type === "area" ? areaColorVar(n.id)
-        : { project: "var(--node-project)", paper: "var(--node-paper)", poster: "var(--node-poster)" }[n.type];
-      let title, blurb;
-      if (n.type === "area") { const a = areaById(n.id); title = a.label; blurb = a.blurb; }
-      else if (n.type === "project") { const p = projById(n.id); title = p.title; blurb = trunc(p.summary, 150); }
-      else if (n.type === "paper") { const p = paperById(n.id); title = p.title; blurb = p.venue + ", " + p.year; }
-      else { const p = presById(n.id) || {}; title = p.conf; blurb = p.full; }
-      const d = dest(n.type, n.id);
-      panel.style.setProperty("--gp-c", colorVar);
-      panel.innerHTML =
-        `<button class="gp-close" aria-label="Close">×</button>
-         <div class="gp-type">${n.type}</div>
-         <div class="gp-title">${title}</div>
-         <p class="gp-blurb">${blurb}</p>
-         <a class="gp-go" href="${d.href}">Explore →</a>`;
-      panel.classList.add("show");
-      panel.querySelector(".gp-close").onclick = (ev) => { ev.stopPropagation(); panel.classList.remove("show"); clearHi(); };
-    }
-
-    let down = null, moved = false;
-    function svgPoint(ev) {
-      const r = svg.getBoundingClientRect();
-      const cxp = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
-      const cyp = (ev.touches ? ev.touches[0].clientY : ev.clientY) - r.top;
-      return { x: cxp * (W / r.width), y: cyp * (H / r.height) };
-    }
-    nodeEls.forEach((el, i) => {
-      el.addEventListener("mouseenter", () => { if (!down) highlight(i); });
-      el.addEventListener("focus", () => { if (!down) highlight(i); });
-      el.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter" || ev.key === " " || ev.key === "Spacebar") {
-          ev.preventDefault(); highlight(i); showPanel(nodes[i]);
-        }
-      });
-      el.addEventListener("pointerdown", (ev) => {
-        ev.preventDefault();
-        down = i; moved = false; dragging = nodes[i];
-        const p = svgPoint(ev); dragging._ox = p.x - nodes[i].x; dragging._oy = p.y - nodes[i].y;
-        el.setPointerCapture && el.setPointerCapture(ev.pointerId);
-        kick(0.35);
-      });
+    root.querySelectorAll(".t-node").forEach((n) => {
+      n.addEventListener("mouseenter", () => light(n.dataset.key));
+      n.addEventListener("focus", () => light(n.dataset.key));
+      n.addEventListener("mouseleave", clear);
+      n.addEventListener("blur", clear);
     });
-    let panelHover = false;
-    svg.addEventListener("mouseleave", () => { if (!down && !panelHover) clearHi(); });
-    if (panel) { panel.addEventListener("mouseenter", () => (panelHover = true)); panel.addEventListener("mouseleave", () => (panelHover = false)); }
 
-    svg.addEventListener("pointermove", (ev) => {
-      if (dragging) {
-        const p = svgPoint(ev); moved = true;
-        dragging.x = p.x - dragging._ox; dragging.y = p.y - dragging._oy;
-        dragging.vx = 0; dragging.vy = 0;
-        kick(0.3); paint();
-      }
-    });
-    function endDrag() {
-      if (down != null) {
-        if (!moved) { highlight(down); showPanel(nodes[down]); }
-        kick(0.5);
-      }
-      down = null; dragging = null;
-    }
-    svg.addEventListener("pointerup", endDrag);
-    svg.addEventListener("pointercancel", endDrag);
+    /* ---- geometry ---- */
+    const visible = (el) => !el.hidden && el.offsetParent !== null;
+    function layout() {
+      const r0 = root.getBoundingClientRect();
+      if (!r0.width) return;
+      svg.setAttribute("viewBox", `0 0 ${r0.width} ${r0.height}`);
+      const box = {};
+      Object.keys(nodeEl).forEach((k) => {
+        if (!visible(nodeEl[k])) return;
+        const r = nodeEl[k].getBoundingClientRect();
+        box[k] = { l: r.left - r0.left, r: r.right - r0.left, y: r.top - r0.top + r.height / 2, h: r.height };
+      });
+      /* spread each node's links along its edge, in the order of the far end,
+         so ribbons leave as a tidy fan instead of from a single point */
+      const out = {}, inn = {};
+      links.forEach((l) => {
+        l.on = !!(box[l.from] && box[l.to]);
+        if (!l.on) return;
+        (out[l.from] = out[l.from] || []).push(l);
+        (inn[l.to] = inn[l.to] || []).push(l);
+      });
+      const port = (list, key, farKey) => {
+        if (!list) return;
+        list.sort((a, b) => box[a[farKey]].y - box[b[farKey]].y);
+        const step = Math.min(5, (box[key].h - 10) / Math.max(1, list.length));
+        list.forEach((l, i) => { l[farKey === "to" ? "y1" : "y2"] = box[key].y + (i - (list.length - 1) / 2) * step; });
+      };
+      Object.keys(out).forEach((k) => port(out[k], k, "to"));
+      Object.keys(inn).forEach((k) => port(inn[k], k, "from"));
 
-    function resize() {
-      const r = svg.getBoundingClientRect();
-      W = r.width; H = r.height;
-      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-      kick(0.4);
+      links.forEach((l) => {
+        if (!l.on) { l.el.style.display = "none"; return; }
+        const x1 = box[l.from].r + 2, x2 = box[l.to].l - 2, bend = (x2 - x1) * 0.5;
+        l.el.style.display = "";
+        l.el.setAttribute("d",
+          `M${x1.toFixed(1)} ${l.y1.toFixed(1)}C${(x1 + bend).toFixed(1)} ${l.y1.toFixed(1)} ${(x2 - bend).toFixed(1)} ${l.y2.toFixed(1)} ${x2.toFixed(1)} ${l.y2.toFixed(1)}`);
+      });
     }
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    let rt;
-    window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(resize, 150); });
-    resize();
+
+    /* ---- "current / everything" switch ---- */
+    function setScope(scope) {
+      root.dataset.scope = scope;
+      const current = scope === "current";
+      root.querySelectorAll(".t-project, .t-paper").forEach((n) => { n.hidden = current && n.dataset.status === "past"; });
+      D.areas.forEach((a) => {
+        const n = D.projects.filter((p) => p.areas.includes(a.id) && (!current || p.status === "active")).length;
+        nodeEl["area:" + a.id].hidden = !n;
+        nodeEl["area:" + a.id].querySelector(".t-sub").textContent = n + " project" + (n === 1 ? "" : "s");
+      });
+      doc.querySelectorAll("[data-scope-btn]").forEach((b) => {
+        const on = b.dataset.scopeBtn === scope;
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+      layout();
+    }
+    doc.querySelectorAll("[data-scope-btn]").forEach((b) => b.addEventListener("click", () => setScope(b.dataset.scopeBtn)));
+
+    let raf = 0;
+    const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); };
+    if ("ResizeObserver" in window) new ResizeObserver(schedule).observe(root);
+    else window.addEventListener("resize", schedule);
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(schedule);
+    setScope(root.dataset.scope || "all");
   }
 
   /* ============================================================
-     SHARED: mobile nav, reveal-on-scroll, hash flash, year
+     7. BEHAVIOUR
      ============================================================ */
   function setupNav() {
-    const header = document.querySelector(".site-header");
-    const toggle = document.querySelector(".nav-toggle");
-    const nav = document.getElementById("site-nav");
-    if (!header || !toggle || !nav) return;
+    const header = doc.querySelector(".site-header");
+    const toggle = doc.querySelector(".nav-toggle");
+    const nav = $("site-nav");
+    if (!header) return;
+
+    const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 6);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    if (!toggle || !nav) return;
     const close = () => {
       header.classList.remove("nav-open");
       toggle.setAttribute("aria-expanded", "false");
@@ -753,51 +764,113 @@
       toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
     });
     nav.querySelectorAll("a").forEach((a) => a.addEventListener("click", close));
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
-    window.addEventListener("resize", () => { if (window.innerWidth > 720) close(); });
+    doc.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    doc.addEventListener("click", (e) => { if (!header.contains(e.target)) close(); });
+    window.matchMedia("(min-width: 821px)").addEventListener("change", close);
   }
 
+  function setupTheme() {
+    doc.querySelectorAll(".theme-toggle").forEach((b) => b.addEventListener("click", () => {
+      if (typeof window.toggleTheme === "function") window.toggleTheme();
+    }));
+  }
+
+  /* copy a paper's BibTeX entry */
+  function setupBibtex() {
+    const live = $("live");
+    const copy = (text) => {
+      if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+      return new Promise((resolve, reject) => {
+        const ta = doc.createElement("textarea");
+        ta.value = text; ta.setAttribute("readonly", ""); ta.className = "sr-only";
+        doc.body.appendChild(ta); ta.select();
+        try { doc.execCommand("copy") ? resolve() : reject(new Error("copy failed")); } catch (e) { reject(e); }
+        ta.remove();
+      });
+    };
+    doc.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-bibtex]");
+      if (!b) return;
+      const p = paper(b.dataset.bibtex);
+      if (!p) return;
+      const label = b.querySelector("span");
+      const done = (text, ok) => {
+        b.classList.toggle("is-done", ok);
+        b.querySelector("svg").outerHTML = ok ? ICON.check : ICON.copy;
+        label.textContent = text;
+        if (live) live.textContent = ok ? "BibTeX copied to clipboard." : "Could not copy BibTeX.";
+        clearTimeout(b._t);
+        b._t = setTimeout(() => {
+          b.classList.remove("is-done");
+          b.querySelector("svg").outerHTML = ICON.copy;
+          label.textContent = "BibTeX";
+        }, 1800);
+      };
+      copy(bibtex(p)).then(() => done("Copied", true), () => done("Copy failed", false));
+    });
+  }
+
+  function setupPrint() {
+    doc.querySelectorAll("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
+  }
+
+  /* fade content in as it scrolls into view (CSS only hides it when html.js is set) */
   function setupReveal() {
-    const els = document.querySelectorAll(".reveal");
-    if (reduceMotion || !("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("is-visible")); return; }
+    const els = doc.querySelectorAll(".reveal");
+    if (reduceMotion || !("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("is-in")); return; }
     const io = new IntersectionObserver((entries) => {
-      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("is-visible"); io.unobserve(en.target); } });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("is-in"); io.unobserve(en.target); } });
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.04 });
     els.forEach((e) => io.observe(e));
   }
-  function hashFlash() {
+
+  /* arriving on page#anchor: make sure the target is visible, then mark it */
+  function focusHash(applyFilter) {
     if (!location.hash) return;
-    const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    let el = null;
+    try { el = $(decodeURIComponent(location.hash.slice(1))); } catch (e) { /* malformed hash */ }
     if (!el) return;
-    setTimeout(() => {
+    if (el.hidden && applyFilter) applyFilter("all");
+    el.classList.add("is-in");
+    window.setTimeout(() => {
       el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
       el.classList.add("flash");
-      setTimeout(() => el.classList.remove("flash"), 2000);
-    }, 120);
+      window.setTimeout(() => el.classList.remove("flash"), 2200);
+    }, 140);
   }
 
   /* ============================================================
-     INIT
+     8. INIT
      ============================================================ */
   function init() {
-    const $ = (id) => document.getElementById(id);
     setupNav();
+    setupTheme();
+
     if ($("stats")) renderStats($("stats"));
-    if ($("work-featured")) renderFeaturedWork($("work-featured"));
-    if ($("conf-record")) renderConfRecord($("conf-record"), { withId: true });
-    if ($("projects-active") || $("projects-past")) renderProjects($("projects-active"), $("projects-past"));
-    if ($("pubs")) renderPubs($("pubs"));
+    if ($("latest")) renderLatest($("latest"));
+    if ($("featured")) renderFeatured($("featured"));
     if ($("area-grid")) renderAreas($("area-grid"));
+    if ($("projects-active") || $("projects-past")) renderProjects($("projects-active"), $("projects-past"));
+    const applyFilter = $("project-filter") ? renderProjectFilter($("project-filter")) : null;
+    if ($("pubs")) renderPubs($("pubs"));
     if ($("talks")) renderTalks($("talks"));
+    if ($("cv-body")) renderCV($("cv-body"));
+    renderPortraits();
 
     loadCitations();
+    setupBibtex();
+    setupPrint();
+    if ($("hero-figure")) heroFigure($("hero-figure"));
+    if ($("threads")) initThreads($("threads"));
     setupReveal();
-    if ($("hero-art")) heroArt($("hero-art"));
-    if ($("graph")) initGraph($("graph"));
-    hashFlash();
-    const y = $("year"); if (y) y.textContent = new Date().getFullYear();
+    focusHash(applyFilter);
+    window.addEventListener("hashchange", () => focusHash(applyFilter));
+
+    doc.querySelectorAll("[data-year]").forEach((e) => { e.textContent = new Date().getFullYear(); });
+    doc.querySelectorAll("[data-updated]").forEach((e) => { e.textContent = (D.profile || {}).updated || ""; });
+    window.__siteReady = true;
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", init);
   else init();
 })();
