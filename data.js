@@ -133,7 +133,7 @@ window.SITE = {
       title: "Differential privacy for longitudinal biomedical data",
       short: "Differential privacy for time series",
       with: "Simeone Marino and Ivo D. Dinov",
-      summary: "Standard privacy mechanisms treat a time series as a bag of numbers and destroy the structure that makes it clinically useful. This line of work shapes the noise to the geometry of the signal. Two papers so far: a rule, set by the effective rank of the release, for choosing between joint and coordinate-wise Laplace noise on Fourier coefficients (IEEE Access, 2026), and the DataSifter Longitudinal Obfuscator, which releases mixed-type longitudinal records under a metric privacy guarantee (ACM JDIQ, accepted).",
+      summary: "Standard privacy mechanisms treat a time series as a bag of numbers and destroy the structure that makes it clinically useful. This line of work shapes the noise to the geometry of the signal. Two papers so far: a rule, set by the effective rank of the release, for choosing between joint and coordinate-wise Laplace noise on Fourier coefficients (IEEE Access, 2026), and the DataSifter Longitudinal Obfuscator, which releases mixed-type longitudinal records under a metric privacy guarantee (ACM JDIQ, 2026).",
       areas: ["privacy", "genomics"],
       papers: ["knorm", "dslo"], presentations: [],
       tags: ["metric privacy", "Fourier releases", "longitudinal data"],
@@ -339,11 +339,11 @@ window.SITE = {
       project: "collision",
     },
     {
-      id: "dslo", type: "accepted", year: 2026, date: "2026-10",
+      id: "dslo", type: "journal", year: 2026, date: "2026-12",
       authors: ["Srivastava P", "Marino S", "Dinov ID"],
       title: "The DataSifter Longitudinal Obfuscator: Metric-Differentially-Private Spectral Obfuscation of Mixed-Type Longitudinal Data",
       venue: "ACM Journal of Data and Information Quality", venueShort: "ACM JDIQ",
-      doi: "",
+      doi: "https://doi.org/10.1145/3862643",
       project: "dp",
     },
     {

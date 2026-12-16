@@ -129,6 +129,6 @@ GitHub Pages serves the `main` branch from the repository root
 (*Settings → Pages → Deploy from a branch*). The site is live a minute or two
 after the files change, whether they arrive by `git push` or by upload.
 
-Stylesheet and script links carry a version (`styles.css?v=20261216b`). Bump it in
+Stylesheet and script links carry a version (`styles.css?v=20261216c`). Bump it in
 the HTML files when you change `styles.css`, `app.js`, `data.js`, or `theme.js`,
 so returning visitors do not get a stale cached copy.
