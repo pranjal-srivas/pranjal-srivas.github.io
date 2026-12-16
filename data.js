@@ -28,7 +28,7 @@ window.SITE = {
   /* ---- profile -------------------------------------------
      `photo` is optional: set it to an image path (for example
      "assets/portrait.jpg", square, 600px or larger) and the
-     About section and Contact page show it instead of the
+     About section on the home page shows it instead of the
      monogram.                                                */
   profile: {
     name: "Pranjal Srivastava",

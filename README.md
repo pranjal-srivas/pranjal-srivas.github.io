@@ -13,13 +13,12 @@ something, edit `data.js` and nothing else.
 
 | File | Role |
 | --- | --- |
-| `index.html` | Home: hero and figure, latest papers, current research, research map, about |
-| `research.html` | Research areas, each listing its projects and papers |
-| `projects.html` | All projects, filterable by research area |
+| `index.html` | Home: hero and figure, latest papers, current research, background |
+| `research.html` | The research map, then every project, filterable by research area |
 | `publications.html` | Papers (with DOI, citation count, BibTeX copy), then talks and posters |
-| `cv.html` | Web CV built from `data.js`; prints as a clean three-page PDF |
-| `contact.html` | Contact details |
+| `cv.html` | Web CV built from `data.js`; points to Publications instead of repeating it |
 | `404.html` | Not-found page (GitHub Pages serves it automatically) |
+| `projects.html`, `contact.html` | Redirects for old links: to `research.html`, and to the contact details in the footer |
 | `data.js` | Single source of truth for all content |
 | `app.js` | Renderers, hero figure, research map, filters, BibTeX copy, citations |
 | `styles.css` | All styling: tokens, layout, components, print, dark theme |
@@ -30,8 +29,15 @@ something, edit `data.js` and nothing else.
 | `assets/` | CV PDF, link-preview image (`og.svg` is its source), icons, certificate |
 | `favicon.svg`, `favicon.ico`, `robots.txt`, `sitemap.xml`, `.nojekyll` | Site hygiene |
 
-The seven HTML files share the same header and footer markup. If you change the
-navigation, change it in all seven.
+Each piece of information has one home. Projects live on the research page,
+papers and talks on the publications page, and contact details in the footer of
+every page (the Contact link in the navigation jumps there). The home page only
+previews the newest papers and the featured projects, and the CV page links to
+publications rather than listing them again. When it is printed, the CV page does
+include the full publication and talk lists, so a paper copy is complete.
+
+The five pages (`index`, `research`, `publications`, `cv`, `404`) share the same
+header and footer markup. If you change the navigation, change it in all five.
 
 To preview locally, run `python3 -m http.server` in this folder and open
 <http://localhost:8000>. Opening the files straight from disk also works, except
@@ -46,7 +52,8 @@ that citation counts then come from the fallback values in `data.js`.
   public yet and shows as a gold badge. Write those summaries at the level of the
   question and the approach: no results, no numbers, no target venues.
 - `featured: true` puts an active project under *Current research* on the home
-  page, numbered in array order.
+  page, numbered in array order. Every project, featured or not, is on the
+  research page.
 - `areas[0]` is the primary area. It sets the card's accent hue and icon.
 - `short` is the compact title used in the research map.
 - `with` is an optional credit line for a lab or collaborators.
@@ -69,14 +76,17 @@ present.
 
 **Research areas** each need three things: an `icon` (a key of `GLYPH` in
 `app.js`), a `short` label, and an accent hue `--c-<id>` in `styles.css` (one
-value for light, one for dark).
+value for light, one for dark). An area's `blurb` appears on the research page when
+a visitor filters by that area, and `research.html#area-<id>` links straight to
+that filtered view.
 
 **Portrait.** Set `profile.photo` to an image path (square, 600px or larger) and
-the About section and Contact page show it in place of the monogram.
+the About section on the home page shows it in place of the monogram.
 
-**CV.** Education, experience, service, honors, and skills live under `cv`.
-Publications and presentations on the CV page come from the main lists. To
-replace the downloadable PDF, save the new one as
+**CV.** Education, experience, service, honors, and skills live under `cv`. On
+screen, the CV page summarizes publications and talks and links to the
+publications page; the full lists come from the main lists and appear only when the
+page is printed. To replace the downloadable PDF, save the new one as
 `assets/pranjal_srivastava_cv.pdf`.
 
 ## Citation counts
@@ -119,6 +129,6 @@ GitHub Pages serves the `main` branch from the repository root
 (*Settings → Pages → Deploy from a branch*). The site is live a minute or two
 after the files change, whether they arrive by `git push` or by upload.
 
-Stylesheet and script links carry a version (`styles.css?v=20261215`). Bump it in
+Stylesheet and script links carry a version (`styles.css?v=20261216b`). Bump it in
 the HTML files when you change `styles.css`, `app.js`, `data.js`, or `theme.js`,
 so returning visitors do not get a stale cached copy.

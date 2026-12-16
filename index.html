@@ -25,8 +25,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..650;1,9..144,400..650&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css?v=20261215" />
-<script src="theme.js?v=20261215"></script>
+<link rel="stylesheet" href="styles.css?v=20261216b" />
+<script src="theme.js?v=20261216b"></script>
 <noscript><style>.needs-js { display: none !important; }</style></noscript>
 <script type="application/ld+json">
 {
@@ -63,10 +63,9 @@
       <nav class="site-nav" id="site-nav" aria-label="Primary">
         <a href="index.html" aria-current="page">About</a>
         <a href="research.html">Research</a>
-        <a href="projects.html">Projects</a>
         <a href="publications.html">Publications</a>
         <a href="cv.html">CV</a>
-        <a href="contact.html">Contact</a>
+        <a href="#contact">Contact</a>
       </nav>
       <button class="icon-btn theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false" title="Switch between light and dark">
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
@@ -146,88 +145,41 @@
           <p class="section-lede">
             One question runs through all of it: how much information is really in a
             signal, and what survives when you average it, compress it, privatize it, or
-            hand it to a model. Work that is not yet published is described at the level
-            of the question.
+            hand it to a model.
           </p>
         </div>
-        <a class="more" href="projects.html">All projects <svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+        <a class="more" href="research.html">All projects <svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
       </header>
       <ol class="feature-list" id="featured"></ol>
     </div>
   </section>
 
-  <section class="section section-alt needs-js" id="research-map" aria-labelledby="map-h">
-    <div class="wrap">
-      <header class="section-head">
-        <div>
-          <p class="kicker">Research map</p>
-          <h2 id="map-h">How the work connects</h2>
-          <p class="section-lede">
-            Seven research areas, the projects inside them, and the papers they produced.
-            Hover or focus anything to follow its thread. Select it to open the detail.
-          </p>
-        </div>
-        <div class="seg" role="group" aria-label="Which projects the map shows">
-          <button type="button" class="is-on" data-scope-btn="all" aria-pressed="true">Everything</button>
-          <button type="button" data-scope-btn="current" aria-pressed="false">Current only</button>
-        </div>
-      </header>
-      <div class="threads-wrap reveal">
-        <div class="threads" id="threads" data-scope="all">
-          <svg class="threads-links" aria-hidden="true" focusable="false"></svg>
-          <div class="threads-col" data-colwrap="area">
-            <p class="threads-head">Research areas</p>
-            <div class="threads-nodes" data-col="area"></div>
-          </div>
-          <div class="threads-col" data-colwrap="project">
-            <p class="threads-head">Projects</p>
-            <div class="threads-nodes" data-col="project"></div>
-          </div>
-          <div class="threads-col" data-colwrap="paper">
-            <p class="threads-head">Papers</p>
-            <div class="threads-nodes" data-col="paper"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="about" aria-labelledby="about-h">
+  <section class="section section-alt" id="about" aria-labelledby="about-h">
     <div class="wrap">
       <div class="about-grid">
         <div>
           <header class="section-head">
             <div>
               <p class="kicker">About</p>
-              <h2 id="about-h">Short version</h2>
+              <h2 id="about-h">Background</h2>
             </div>
           </header>
           <div class="prose">
             <p>
-              I'm a Ph.D. candidate in Bioinformatics at the University of Michigan, advised
-              by Brian Athey and Ivo Dinov, and I'm completing an M.A. in Linguistics
-              alongside it. My dissertation asks whether neighboring marks on the same DNA
-              molecule, read by nanopore sequencing, carry an age signal that site averages
-              hide, and what it takes to calibrate that measurement.
-            </p>
-            <p>
-              The methods come from information and decision theory, and the same tools
-              carry into the rest of my work: an error theory for single-molecule reads, a
-              basecaller that reads sequence and methylation together, differential privacy
-              for biomedical time series, and the entropy of text written by people and by
-              language models.
-            </p>
-            <p>
               Before Michigan I studied Molecular and Cell Biology, Statistics, and
               Linguistics at UC Berkeley, worked on gene regulation in the Garcia Lab, and
-              collaborated with the Levin Lab at Tufts on bioelectricity and Anthrobots,
+              collaborated with the Levin Lab at Tufts on bioelectricity and on Anthrobots,
               self-assembling biobots built from human cells. At Michigan I also led the
               analysis behind LAMP, a mixed-model phenotyper for bipolar disorder.
             </p>
+            <p>
+              In linguistics I ask the same information-theoretic questions of text that I
+              ask of sequencing signals: how tightly information is packed, and what that
+              predicts about both human readers and generative models.
+            </p>
           </div>
           <div class="hero-actions">
-            <a href="contact.html" class="btn btn-primary">Get in touch <svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
-            <a href="cv.html" class="btn">Full CV</a>
+            <a href="cv.html" class="btn btn-primary">Full CV <svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
           </div>
         </div>
 
@@ -243,7 +195,6 @@
             <div><dt>Advisors</dt><dd>Brian D. Athey and Ivo D. Dinov</dd></div>
             <div><dt>Program</dt><dd>Bioinformatics Ph.D., University of Michigan. Concurrent M.A. in Linguistics.</dd></div>
             <div><dt>Fellowship</dt><dd>Biomedical Informatics and Data Science Training Program (NIH/NIGMS T32), 2024 cohort</dd></div>
-            <div><dt>Degrees</dt><dd>M.S. Bioinformatics, Michigan, 2024<br />B.A. Molecular and Cell Biology, Statistics, and Linguistics, UC Berkeley, 2022</dd></div>
             <div><dt>Based in</dt><dd>Ann Arbor, Michigan</dd></div>
           </dl>
         </aside>
@@ -254,20 +205,20 @@
 
 <footer class="site-footer">
   <div class="wrap footer-grid">
-    <div class="footer-about">
+    <div class="footer-col footer-about" id="contact">
+      <h2>Contact</h2>
       <p class="footer-name">Pranjal Srivastava</p>
-      <p class="footer-role">Ph.D. Candidate in Bioinformatics<br />University of Michigan, Ann Arbor</p>
+      <p class="footer-role">Ph.D. Candidate in Bioinformatics<br />Department of Computational Medicine and Bioinformatics<br />University of Michigan, Ann Arbor</p>
       <a class="footer-mail" href="mailto:pranjalz@umich.edu">pranjalz@umich.edu</a>
+      <p class="footer-note">Email is the fastest way to reach me, for collaborations, data questions, or talks.</p>
     </div>
     <nav class="footer-col" aria-label="Footer">
       <h2>Site</h2>
       <ul>
         <li><a href="index.html">About</a></li>
         <li><a href="research.html">Research</a></li>
-        <li><a href="projects.html">Projects</a></li>
         <li><a href="publications.html">Publications</a></li>
         <li><a href="cv.html">CV</a></li>
-        <li><a href="contact.html">Contact</a></li>
       </ul>
     </nav>
     <div class="footer-col">
@@ -288,7 +239,7 @@
   </div>
 </footer>
 
-<script src="data.js?v=20261215"></script>
-<script src="app.js?v=20261215"></script>
+<script src="data.js?v=20261216b"></script>
+<script src="app.js?v=20261216b"></script>
 </body>
 </html>

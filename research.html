@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Research | Pranjal Srivastava</title>
-<meta name="description" content="Research areas of Pranjal Srivastava: long-read sequencing, epigenetics and aging, information theory, differential privacy, linguistics, genomics, and morphogenesis, each linked to its projects and papers." />
+<meta name="description" content="Research projects of Pranjal Srivastava, current and past, in long-read sequencing, epigenetics and aging, information theory, differential privacy, linguistics, genomics, and morphogenesis, with a map of how they connect." />
 <link rel="canonical" href="https://pranjal-srivas.github.io/research.html" />
 <meta name="author" content="Pranjal Srivastava" />
 <meta name="theme-color" content="#f7f5ef" />
@@ -14,7 +14,7 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Pranjal Srivastava" />
 <meta property="og:title" content="Research | Pranjal Srivastava" />
-<meta property="og:description" content="Seven research areas, each linked to the projects and papers inside it." />
+<meta property="og:description" content="Current and past research projects, the areas they belong to, and the papers they produced." />
 <meta property="og:url" content="https://pranjal-srivas.github.io/research.html" />
 <meta property="og:image" content="https://pranjal-srivas.github.io/assets/og-image.png" />
 <meta property="og:image:width" content="1200" />
@@ -25,8 +25,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..650;1,9..144,400..650&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css?v=20261215" />
-<script src="theme.js?v=20261215"></script>
+<link rel="stylesheet" href="styles.css?v=20261216b" />
+<script src="theme.js?v=20261216b"></script>
 <noscript><style>.needs-js { display: none !important; }</style></noscript>
 </head>
 <body data-page="research">
@@ -40,10 +40,9 @@
       <nav class="site-nav" id="site-nav" aria-label="Primary">
         <a href="index.html">About</a>
         <a href="research.html" aria-current="page">Research</a>
-        <a href="projects.html">Projects</a>
         <a href="publications.html">Publications</a>
         <a href="cv.html">CV</a>
-        <a href="contact.html">Contact</a>
+        <a href="#contact">Contact</a>
       </nav>
       <button class="icon-btn theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false" title="Switch between light and dark">
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
@@ -61,34 +60,73 @@
   <div class="wrap page-body">
     <header class="page-head">
       <p class="kicker">Research</p>
-      <h1>Research areas</h1>
+      <h1>Projects</h1>
       <p class="lede">
-        Seven threads run through my work, and most projects sit on more than one of them.
-        Each area lists its projects and the papers they produced. For the bird's-eye view,
-        see the <a href="index.html#research-map">research map</a>.
+        Current and past work, the research areas it belongs to, and the papers it
+        produced. Projects that are not yet published are described at the level of the
+        question and the approach.
       </p>
     </header>
-    <div class="area-grid" id="area-grid"></div>
-    <noscript><p class="note">This page is drawn from the site's data with JavaScript. Please enable it to see the research areas.</p></noscript>
+
+    <section class="map-block needs-js" id="research-map" aria-labelledby="map-h">
+      <div class="block-head">
+        <h2 class="group-label" id="map-h">How the work connects</h2>
+        <div class="seg" role="group" aria-label="Which projects the map shows">
+          <button type="button" class="is-on" data-scope-btn="all" aria-pressed="true">Everything</button>
+          <button type="button" data-scope-btn="current" aria-pressed="false">Current only</button>
+        </div>
+      </div>
+      <p class="block-note">Hover over or focus any item to follow its thread. Select an area to filter the projects below, or a project to jump to it.</p>
+      <div class="threads-wrap reveal">
+        <div class="threads" id="threads" data-scope="all">
+          <svg class="threads-links" aria-hidden="true" focusable="false"></svg>
+          <div class="threads-col" data-colwrap="area">
+            <p class="threads-head">Research areas</p>
+            <div class="threads-nodes" data-col="area"></div>
+          </div>
+          <div class="threads-col" data-colwrap="project">
+            <p class="threads-head">Projects</p>
+            <div class="threads-nodes" data-col="project"></div>
+          </div>
+          <div class="threads-col" data-colwrap="paper">
+            <p class="threads-head">Papers</p>
+            <div class="threads-nodes" data-col="paper"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="filter-bar needs-js" id="project-filter" role="group" aria-label="Filter projects by research area"></div>
+    <p class="filter-status needs-js" id="filter-status" aria-live="polite"></p>
+
+    <section class="needs-js" data-project-group aria-labelledby="pg-active">
+      <h2 class="group-label" id="pg-active">Active</h2>
+      <div class="project-grid" id="projects-active"></div>
+    </section>
+    <section class="needs-js" data-project-group aria-labelledby="pg-past">
+      <h2 class="group-label" id="pg-past">Past</h2>
+      <div class="project-grid" id="projects-past"></div>
+    </section>
+    <noscript><p class="note">This page is drawn from the site's data with JavaScript. Please enable it to see the projects, or see the <a class="text-link" href="assets/pranjal_srivastava_cv.pdf">CV (PDF)</a>.</p></noscript>
   </div>
 </main>
 
 <footer class="site-footer">
   <div class="wrap footer-grid">
-    <div class="footer-about">
+    <div class="footer-col footer-about" id="contact">
+      <h2>Contact</h2>
       <p class="footer-name">Pranjal Srivastava</p>
-      <p class="footer-role">Ph.D. Candidate in Bioinformatics<br />University of Michigan, Ann Arbor</p>
+      <p class="footer-role">Ph.D. Candidate in Bioinformatics<br />Department of Computational Medicine and Bioinformatics<br />University of Michigan, Ann Arbor</p>
       <a class="footer-mail" href="mailto:pranjalz@umich.edu">pranjalz@umich.edu</a>
+      <p class="footer-note">Email is the fastest way to reach me, for collaborations, data questions, or talks.</p>
     </div>
     <nav class="footer-col" aria-label="Footer">
       <h2>Site</h2>
       <ul>
         <li><a href="index.html">About</a></li>
         <li><a href="research.html">Research</a></li>
-        <li><a href="projects.html">Projects</a></li>
         <li><a href="publications.html">Publications</a></li>
         <li><a href="cv.html">CV</a></li>
-        <li><a href="contact.html">Contact</a></li>
       </ul>
     </nav>
     <div class="footer-col">
@@ -109,7 +147,7 @@
   </div>
 </footer>
 
-<script src="data.js?v=20261215"></script>
-<script src="app.js?v=20261215"></script>
+<script src="data.js?v=20261216b"></script>
+<script src="app.js?v=20261216b"></script>
 </body>
 </html>

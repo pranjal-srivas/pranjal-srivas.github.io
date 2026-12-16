@@ -4,7 +4,7 @@
    Sections, in order:
      1. helpers, lookups, icons
      2. shared pieces (chips, badges, citation formatting)
-     3. page renderers (home, research, projects, publications, CV)
+     3. page renderers (home, research, publications, CV)
      4. live citation metrics
      5. hero figure (generated SVG)
      6. research map ("threads": areas → projects → papers)
@@ -46,7 +46,7 @@
   /* canonical on-site address of every kind of item */
   const url = {
     area: (id) => "research.html#area-" + id,
-    project: (id) => "projects.html#" + id,
+    project: (id) => "research.html#" + id,
     paper: (id) => "publications.html#pub-" + id,
     talk: (id) => "publications.html#poster-" + id,
   };
@@ -189,14 +189,12 @@
      3. RENDERERS
      ============================================================ */
 
-  /* ---- home: the four numbers under the hero ---- */
+  /* ---- home: the numbers under the hero ---- */
   function renderStats(el) {
-    const active = D.projects.filter((p) => p.status === "active").length;
     const items = [
       { n: fmt(CITES.total), l: "Citations", metric: "total" },
       { n: fmt(CITES.hIndex), l: "h-index", metric: "hIndex" },
       { n: D.papers.length, l: "Papers and preprints" },
-      { n: active, l: "Active projects" },
     ];
     el.innerHTML = items.map((s) =>
       `<div class="stat"><dt>${s.l}</dt><dd${s.metric ? ` data-metric="${s.metric}"` : ""}>${s.n}</dd></div>`
@@ -236,31 +234,7 @@
     }).join("");
   }
 
-  /* ---- research page: one card per area ---- */
-  function renderAreas(el) {
-    el.innerHTML = D.areas.map((a) => {
-      const projs = D.projects.filter((p) => p.areas.includes(a.id));
-      const papers = D.papers.filter((p) => projs.some((pr) => pr.id === p.project));
-      const row = (p) =>
-        `<li><a href="${url.project(p.id)}"><span>${esc(p.title)}</span>${
-          p.status === "past" ? `<small>${esc(p.years || "Past")}</small>` : (p.stage ? `<small>${esc(p.stage)}</small>` : "<small>Active</small>")
-        }</a></li>`;
-      return `<article class="card area-card reveal" id="area-${a.id}" style="--ac:${areaVar(a.id)}">
-          <header class="area-head">
-            ${tile(a, "tile-lg")}
-            <div>
-              <h2>${esc(a.label)}</h2>
-              <p class="area-count">${projs.length} project${projs.length === 1 ? "" : "s"}${papers.length ? ` · ${papers.length} paper${papers.length === 1 ? "" : "s"}` : ""}</p>
-            </div>
-          </header>
-          <p class="area-blurb">${esc(a.blurb)}</p>
-          <ul class="area-projects">${projs.map(row).join("")}</ul>
-          ${papers.length ? `<div class="chips">${papers.map((p) => chip("paper", p.id)).join("")}</div>` : ""}
-        </article>`;
-    }).join("");
-  }
-
-  /* ---- projects page ---- */
+  /* ---- research page: map (section 6) + every project, filterable by area ---- */
   /* the whole card opens the most specific thing the project has */
   function projectDest(p) {
     const firstPaper = (p.papers || []).map(paper).find((x) => x && x.doi);
@@ -304,6 +278,7 @@
       ).join("");
 
     const apply = (id) => {
+      if (id !== "all" && !area(id)) id = "all";
       el.querySelectorAll(".filter").forEach((b) => {
         const on = b.dataset.filter === id;
         b.classList.toggle("is-on", on);
@@ -316,15 +291,20 @@
       doc.querySelectorAll("[data-project-group]").forEach((g) => {
         g.hidden = !g.querySelector(".project:not([hidden])");
       });
+      /* the area's one-line description lives here now that areas have no page of their own */
       const status = $("filter-status");
       if (status) {
         const n = doc.querySelectorAll(".project:not([hidden])").length;
-        status.textContent = id === "all" ? "" : `Showing ${n} project${n === 1 ? "" : "s"} in ${area(id).label}.`;
+        status.innerHTML = id === "all" ? "" :
+          `<strong>${esc(area(id).label)}.</strong> ${esc(area(id).blurb)} <span>${n} project${n === 1 ? "" : "s"}.</span>`;
       }
     };
     el.addEventListener("click", (ev) => {
       const b = ev.target.closest(".filter");
-      if (b) apply(b.dataset.filter);
+      if (!b) return;
+      apply(b.dataset.filter);
+      const u = location.pathname + location.search;
+      history.replaceState(null, "", b.dataset.filter === "all" ? u : u + "#area-" + b.dataset.filter);
     });
     return apply;
   }
@@ -425,14 +405,28 @@
         </div>`;
     }).join("");
 
-    const section = (id, title, body) =>
-      body ? `<section class="cv-section reveal" aria-labelledby="cv-${id}"><h2 id="cv-${id}">${title}</h2>${body}</section>` : "";
+    const section = (id, title, body, cls) =>
+      body ? `<section class="cv-section ${cls || "reveal"}" aria-labelledby="cv-${id}"><h2 id="cv-${id}">${title}</h2>${body}</section>` : "";
+
+    const count = (n, one, many) => n + " " + (n === 1 ? one : many);
+    const by = (type) => D.papers.filter((p) => p.type === type).length;
+    const parts = [
+      by("journal") && count(by("journal"), "peer-reviewed publication", "peer-reviewed publications"),
+      by("accepted") && count(by("accepted"), "paper accepted for publication", "papers accepted for publication"),
+      by("preprint") && count(by("preprint"), "preprint", "preprints"),
+      D.presentations.length && count(D.presentations.length, "talk or poster", "talks and posters"),
+    ].filter(Boolean);
+    const listed = parts.length > 1 ? parts.slice(0, -1).join(", ") + ", and " + parts[parts.length - 1] : parts.join("");
+    const pointer = listed &&
+      `<p>${listed}. The full list, with DOIs, citation counts, and BibTeX, is on the publications page.</p>
+       <a class="more" href="publications.html">Go to publications ${ICON.arrow}</a>`;
 
     el.innerHTML =
       section("education", "Education and training", rows(C.education)) +
       section("experience", "Research experience", rows(C.experience)) +
-      section("publications", "Publications", pubs) +
-      section("presentations", "Presentations", talks) +
+      section("pubs-pointer", "Publications and presentations", pointer, "screen-only reveal") +
+      section("publications", "Publications", pubs, "print-only") +
+      section("presentations", "Presentations", talks, "print-only") +
       section("service", "Teaching, mentoring, and service", rows(C.service)) +
       section("honors", "Honors and awards", rows(C.honors)) +
       section("skills", "Skills and languages",
@@ -810,10 +804,6 @@
     });
   }
 
-  function setupPrint() {
-    doc.querySelectorAll("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
-  }
-
   /* fade content in as it scrolls into view (CSS only hides it when html.js is set) */
   function setupReveal() {
     const els = doc.querySelectorAll(".reveal");
@@ -824,12 +814,23 @@
     els.forEach((e) => io.observe(e));
   }
 
-  /* arriving on page#anchor: make sure the target is visible, then mark it */
-  function focusHash(applyFilter) {
-    if (!location.hash) return;
-    let el = null;
-    try { el = $(decodeURIComponent(location.hash.slice(1))); } catch (e) { /* malformed hash */ }
-    if (!el) return;
+  /* sections that used to live on another page; old links are forwarded */
+  const MOVED = { "research-map": "research.html#research-map" };
+
+  /* go to page#anchor: an area anchor filters the project list; anything
+     else is made visible, scrolled to, and briefly marked */
+  function goTo(hash, applyFilter) {
+    let id = "";
+    try { id = decodeURIComponent(String(hash || "").replace(/^#/, "")); } catch (e) { return; }
+    if (!id) return;
+    const m = /^area-(.+)$/.exec(id);
+    if (m && area(m[1]) && applyFilter) {
+      applyFilter(m[1]);
+      window.setTimeout(() => $("project-filter").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }), 140);
+      return;
+    }
+    const el = $(id);
+    if (!el) { if (MOVED[id]) location.replace(MOVED[id]); return; }
     if (el.hidden && applyFilter) applyFilter("all");
     el.classList.add("is-in");
     window.setTimeout(() => {
@@ -837,6 +838,21 @@
       el.classList.add("flash");
       window.setTimeout(() => el.classList.remove("flash"), 2200);
     }, 140);
+  }
+  function setupAnchors(applyFilter) {
+    goTo(location.hash, applyFilter);
+    window.addEventListener("hashchange", () => goTo(location.hash, applyFilter));
+    /* a link to the anchor already in the address bar fires no hashchange,
+       so handle it here (for example, Contact clicked twice) */
+    doc.addEventListener("click", (ev) => {
+      const a = ev.target.closest("a[href*='#']");
+      if (!a || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      const u = new URL(a.href, location.href);
+      if (u.pathname === location.pathname && u.hash && u.hash === location.hash) {
+        ev.preventDefault();
+        goTo(u.hash, applyFilter);
+      }
+    });
   }
 
   /* ============================================================
@@ -849,7 +865,6 @@
     if ($("stats")) renderStats($("stats"));
     if ($("latest")) renderLatest($("latest"));
     if ($("featured")) renderFeatured($("featured"));
-    if ($("area-grid")) renderAreas($("area-grid"));
     if ($("projects-active") || $("projects-past")) renderProjects($("projects-active"), $("projects-past"));
     const applyFilter = $("project-filter") ? renderProjectFilter($("project-filter")) : null;
     if ($("pubs")) renderPubs($("pubs"));
@@ -859,12 +874,10 @@
 
     loadCitations();
     setupBibtex();
-    setupPrint();
     if ($("hero-figure")) heroFigure($("hero-figure"));
     if ($("threads")) initThreads($("threads"));
     setupReveal();
-    focusHash(applyFilter);
-    window.addEventListener("hashchange", () => focusHash(applyFilter));
+    setupAnchors(applyFilter);
 
     doc.querySelectorAll("[data-year]").forEach((e) => { e.textContent = new Date().getFullYear(); });
     doc.querySelectorAll("[data-updated]").forEach((e) => { e.textContent = (D.profile || {}).updated || ""; });
